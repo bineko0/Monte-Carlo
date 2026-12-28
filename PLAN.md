@@ -96,10 +96,10 @@ Bollinger Bands also stay as the rule-based strategy of Exercise 3.
 ### Day 1: Setup and statistics basics
 
 **Setup**
-- [ ] `.gitignore`: the current line `.csv` only matches a file with exactly that name. Replace it with `data/`, `.venv/`, `__pycache__/`, `.ipynb_checkpoints/`. Don't use `*.csv`: the trial log must be in Git
-- [ ] Create `.venv` and `requirements.txt`: Phase 1's list plus `shap` and `ta` (`ta` is only for checking my indicators)
-- [ ] Copy `data_loader.py`, `costs.py`, `engine.py`, `metrics.py` and their tests from `../Backtest`, plus the cached `15m` file. `pytest` passes
-- [ ] Add `sortino` to `metrics.py`: mean / downside deviation × √365. Downside deviation is `sqrt(mean(min(r, 0)²))` over **all** days, not the std of the losing days
+- [x] `.gitignore`: the current line `.csv` only matches a file with exactly that name. Replace it with `data/`, `.venv/`, `__pycache__/`, `.ipynb_checkpoints/`. Don't use `*.csv`: the trial log must be in Git
+- [x] Create `.venv` and `requirements.txt`: Phase 1's list plus `shap` and `ta` (`ta` is only for checking my indicators)
+- [x] Copy `data_loader.py`, `costs.py`, `engine.py`, `metrics.py` and their tests from `../Backtest`, plus the cached `15m` file. `pytest` passes
+- [x] Add `sortino` to `metrics.py`: mean / downside deviation × √365. Downside deviation is `sqrt(mean(min(r, 0)²))` over **all** days, not the std of the losing days
 
 **`notebooks/00_statistics.ipynb`**
 - [ ] ADF on the log of **daily** closes, then on daily log returns (on 154,944 bars the test is slow and rejects almost everything). Expected: can't reject a unit root for price, reject it for returns
@@ -192,7 +192,10 @@ reports/      REPORT.md, trials.csv, trial_returns.csv, figures/
 ## 6. Questions for my mentor
 
 1. Phase 1 Steps 13, 26 and 27 are still open. Finish them first, or after Phase 2?
+=> Start now with Phase 2
 2. Is one asset (BTCUSDT) enough, or do you expect several coins? Market Breadth and Relative Strength Ratio from your list need several
 3. Is long or flat fine, or should the models also go short?
+=> Star with long/flat first. If have time, built also short. 
 4. Phase 1 already tested 213,100 RSI and SMA models on this data. Is it enough to deflate by Phase 2's 21 trials and name Phase 1 as a limitation?
 5. I use 9 indicators from your list, one per idea, because many of the others are nearly the same. Is any indicator missing that you want to see?
+No, it is fine with 9 indicators.
