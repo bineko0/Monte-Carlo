@@ -105,7 +105,6 @@ Bollinger Bands also stay as the rule-based strategy of Exercise 3.
 - [x] ADF on the log of **daily** closes, then on daily log returns (on 154,944 bars the test is slow and rejects almost everything). Expected: can't reject a unit root for price, reject it for returns
 - [x] Histogram and QQ plot of returns against a normal and a Student-t; skew and kurtosis
 - [x] t-test of the mean daily return, with normal errors and with Newey-West errors (7 lags)
-- [ ] Bayes: if 1 idea in 20 works, a test finds it 80% of the time, and false alarms are 5%, then a "significant" backtest is real only 46% of the time
 - [ ] One short paragraph each on lookahead, survivorship (Bitcoin is itself a survivor) and data snooping
 
 ### Day 2: Features, label, splits, trial log
@@ -148,6 +147,7 @@ R² on test data compares the model with "always predict the training mean". Exp
 **On development data**
 - [ ] Forecast against realized return: scatter plot, and average realized return per forecast decile
 - [ ] In `00_statistics.ipynb` (moved from Day 1, needed for the deflated Sharpe) Monte Carlo: the best Sharpe of N random strategies over 3 years (as long as the 6 test folds), for N = 1, 10, 30, 100. Expected: about 0, 0.9, 1.2, 1.4, with no skill at all
+- [ ] In `00_statistics.ipynb` (moved from Day 1) Bayes: if 1 idea in 20 works, a test finds it 80% of the time, and false alarms are 5%, then a "significant" backtest is real only 46% of the time
 - [ ] `overfitting.py`: `deflated_sharpe`. Test it on the example of Bailey and López de Prado (2014): annual Sharpe 2.5 (250 days), T = 1250, skew -3, kurtosis 10, N = 100, variance of annual Sharpes 0.5 → threshold 0.1132, DSR 0.900
 - [ ] `overfitting.py`: `pbo`, with 10 time blocks (252 combinations). Test: between 0.45 and 0.60 **on average over 200 random sets** (one set alone can give anything from 0.2 to 0.9), and near 0 when one strategy is clearly better (true Sharpe 3)
 - [ ] Report N, the best net Sharpe, its DSR and the PBO
