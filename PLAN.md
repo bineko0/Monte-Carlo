@@ -102,7 +102,7 @@ Bollinger Bands also stay as the rule-based strategy of Exercise 3.
 - [x] Add `sortino` to `metrics.py`: mean / downside deviation × √365. Downside deviation is `sqrt(mean(min(r, 0)²))` over **all** days, not the std of the losing days
 
 **`notebooks/00_statistics.ipynb`**
-- [ ] ADF on the log of **daily** closes, then on daily log returns (on 154,944 bars the test is slow and rejects almost everything). Expected: can't reject a unit root for price, reject it for returns
+- [x] ADF on the log of **daily** closes, then on daily log returns (on 154,944 bars the test is slow and rejects almost everything). Expected: can't reject a unit root for price, reject it for returns
 - [ ] Histogram and QQ plot of returns against a normal and a Student-t; skew and kurtosis
 - [ ] t-test of the mean daily return, with normal errors and with Newey-West errors (7 lags)
 - [ ] Monte Carlo: the best Sharpe of N random strategies over 3 years (as long as the 6 test folds), for N = 1, 10, 30, 100. Expected: about 0, 0.9, 1.2, 1.4, with no skill at all
