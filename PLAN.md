@@ -183,8 +183,8 @@ A normal Python loop is far too slow here, so these functions are compiled with 
 | `tail(drawdowns, level=0.95)` | → MDD95, and the average of the worst 5% |
 
 **Tests**
-- [ ] **The most important one:** on the real OOS chunk, `path_drawdown` equals `drawdown(equity_net).min()` of Phase 1's `run_on_chunk`, up to 1e-9, for 60 random winners per walk-forward. One known exception: when the two averages are equal, rounding decides the signal (SMA 6/80 on `15m`, 2019-01-23 12:45)
-- [ ] Equity 1, 1.1, 0.88, 1.0 → max drawdown 0.88 / 1.1 - 1 = -20%
+- [x] **The most important one:** on the real OOS chunk, `path_drawdown` equals `drawdown(equity_net).min()` of Phase 1's `run_on_chunk`, up to 1e-9, for 60 random winners per walk-forward. One known exception: when the two averages are equal, rounding decides the signal (SMA 6/80 on `15m`, 2019-01-23 12:45)
+- [x] Equity 1, 1.1, 0.88, 1.0 → max drawdown 0.88 / 1.1 - 1 = -20%
 - [ ] `tail` of 1, 2, ..., 100 → 95.05 and 98
 - [ ] No lookahead: changing any price after the OOS chunk changes nothing
 

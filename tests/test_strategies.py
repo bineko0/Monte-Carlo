@@ -57,7 +57,7 @@ def test_sma_rejects_fast_not_below_slow():
 def test_rsi_matches_hand_example():
     prices = make_price([50.0,48.0,49.0,45.0,44.0,47.0,52.0])
     signal = RSIStrategy(period=3).generate_signals(prices)     #default buy_below=30, sell_above=70
-    #Hand RSI (bars 3-6): 14.3, 11.8, 50.8, 76.7 -> buy, hold, keep holding (30-70), sell
+    #Hand RSI (bars 3-6): 9.1, 7.5, 47.6, 74.8 -> buy, hold, keep holding (30-70), sell
     assert signal.tolist() == [0,0,0,1,1,1,0]                   #Hand-calculate
     assert signal.index.equals(prices.index)
 
