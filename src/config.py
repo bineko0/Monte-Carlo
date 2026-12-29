@@ -1,8 +1,8 @@
 """Read setting.yaml into one nested dict
 
     cfg = load_config()
-    cfg["sma"]                                      # {"fast": 20, "slow": 50}
-    cfg = load_config(overrides=["engine.shift=0"])
+    cfg["rolling"]["chunk_size"]                    # 10000
+    cfg = load_config(overrides=["sweep.n_jobs=6"])
 """
 from pathlib import Path
 

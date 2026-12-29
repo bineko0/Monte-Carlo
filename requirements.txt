@@ -13,14 +13,8 @@ binance-historical-data>=0.1.14
 # Plots
 matplotlib>=3.9
 
-# Machine learning: OLS, Ridge, LASSO, Random Forest
+# Clustering (k-means)
 scikit-learn>=1.5
-
-# Explains single forecasts of the Random Forest (Day 4)
-shap>=0.54
-
-# Only to check my own indicators (Day 2)
-ta>=0.11
 
 # Tests
 pytest>=8.3

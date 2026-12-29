@@ -2,20 +2,22 @@
 
 Goal: finish the Monte Carlo exercise and the 3 ML exercises, with results I can defend. A model that loses money but is tested correctly is a good result. A high Sharpe that I can't defend is not.
 
+**Now: the Monte Carlo exercise (Part 1, Steps 0-6).** The ML exercises (Part 2, Steps 7-12) are paused until it is finished.
+
 I work through the steps in order, one at a time, without fixed dates.
 
 | Step | Work | Finished when |
 |---|---|---|
-| Done | Setup and statistics basics | `00_statistics.ipynb` (one item left, section 4) |
-| | **Monte Carlo exercise** (new) | |
-| 0 | Reuse Phase 1's code and its IS and OOS tables | The copy gives Phase 1's 159 winners again |
-| 1 | New win rule on OOS | 161 winners |
+| Done | Setup and statistics basics | `00_statistics.ipynb` (one item left, section 3) |
+| | **Part 1: Monte Carlo exercise** (now) | |
+| 0 | Reuse Phase 1's code and its IS and OOS tables | The copy gives Phase 1's 231 winners again |
+| 1 | New win rule on OOS | 236 winners |
 | 2 | Distribution of trade returns | One table and one chart per strategy |
 | 3 | Price scenarios | Tests pass, and a known formula comes out |
 | 4 | Worst-case drawdown of every winner | The reference round matches |
 | 5 | Ranking and final models | `final_<walk>.csv` committed |
-| 6 | Live run on the development rounds | Equity curves, `03_monte_carlo.ipynb` |
-| | **ML exercises** (same content as before) | |
+| 6 | Live run | Equity curves, `03_monte_carlo.ipynb` |
+| | **Part 2: ML exercises** (paused) | |
 | 7 | Features, label, time splits | Tested pipeline, no model yet |
 | 8 | **Exercise 1**: OLS and LASSO | `01_regression_alpha.ipynb` |
 | 9 | **Exercise 2**: Random Forest | `02_random_forest.ipynb` |
@@ -23,9 +25,9 @@ I work through the steps in order, one at a time, without fixed dates.
 | 11 | Final test on 2023-2024, once | Results saved, nothing changed after |
 | 12 | Report | `reports/REPORT.md` |
 
-## 1. Decisions, fixed before the first run
+# Part 1: Monte Carlo exercise
 
-### 1.1 Monte Carlo exercise
+## 1. Decisions, fixed before the first run
 
 **The question:** how much can each winning model lose in the 5% worst scenarios? The models that lose the least go live.
 
@@ -34,12 +36,13 @@ Phase 1, reused                       new in Phase 2
 IS ─> OOS ─> winning sub-clusters ─> trade returns ─> price scenarios ─> worst-case drawdown ─> ranking ─> live
 ```
 
-Rules marked * are defaults that still need my mentor's OK (section 6).
+Rules marked * are defaults that still need my mentor's OK (section 5).
 
 | Decision | Value | Why |
 |---|---|---|
-| Starting point | Phase 1's rolling update: SMA and RSI on `15m`, `30m`, `1h` = 6 walk-forwards, chunks of 10,000 bars | The full run is saved in `../Backtest_backup/rolling_chunk10000`, so nothing slow is rerun |
-| Development rounds * | Rounds whose live chunk ends before 2023: 1-12 on `15m`, 1-5 on `30m`, 1 on `1h`. The last one ends on 2022-09-20 | 2023-2024 stays closed until Step 11 |
+| Starting point | Phase 1's rolling update: SMA and RSI on `15m`, `30m`, `1h` = 6 walk-forwards, chunks of 10,000 bars | The full run is saved in `../Backtest/reports/rolling`, so nothing slow is rerun |
+| Rounds | All of them: 20 on `15m`, 9 on `30m`, 3 on `1h`. Live from 2019-04-19, 2019-11-14 and 2021-07-31, each to 2024-12-31 | A rolling update needs no train/test split: in every round, the live chunk is new to the models |
+| Costs | 15 bps per side, so 30 bps per round trip | Same as Phase 1 |
 | Winner on OOS | The sub-cluster's median Sharpe drops by less than 50%. Nothing else | My new rule. Step 1 shows what it changes |
 | Scenario length * | 10,000 bars, one live chunk | A longer path has a deeper drawdown, so a scenario must be as long as the live chunk |
 | Source of the scenarios * | The 20,000 real bars of the round's IS and OOS chunks | All known before live, and the same bars that chose the models |
@@ -47,81 +50,14 @@ Rules marked * are defaults that still need my mentor's OK (section 6).
 | Drift * | The average log return is removed | My t-test can't tell the average return from 0 (t = 1.30). On `1h` round 1, prices rose 183% per chunk; keeping that would assume it goes on |
 | Start of a scenario * | The last 500 real bars as warm-up. Each RSI model starts with its real last signal | The same situation as live: indicators are ready, and a model can already be long |
 | Risk number | **MDD95**: in 95 of 100 scenarios the max drawdown is smaller than this. Net of costs, measured on every bar | It answers the question above. The average of the 5% worst scenarios is reported next to it |
-| Number of scenarios * | 2,000 for every winner, then **100,000** for the 10 best models of each winning sub-cluster | 100,000 for all 89,029 winners would take 12 to 50 hours on this laptop. In a test on one round, 2,000 never put a true top-5 model below rank 7 |
+| Number of scenarios * | 2,000 for every winner, then **100,000** for the 10 best models of each winning sub-cluster | 100,000 for all 139,605 winners would take 19 to 78 hours on this laptop. In a test on one round, 2,000 never put a true top-5 model below rank 7 |
 | Same scenarios | All models of one timeframe and round get the same scenarios | A difference then comes from the models, not from luck |
 | Final models * | Go down the MDD95 ranking, take at most one model per sub-cluster, stop at 5. Equal money each | The plain top 5 comes from only 1 to 3 sub-clusters: near copies such as SMA 13/170, 14/167, 14/168 |
 | No winner in a round | Cash | As in Phase 1 |
 
 **Trials:** 6, one per walk-forward. All 6 are reported and none is picked, so they don't count in the deflated Sharpe of Step 10. If I ever pick the best one, they do.
 
-### 1.2 ML exercises
-
-| Decision | Value | Why |
-|---|---|---|
-| Asset | BTCUSDT spot, `15m` bars, from Phase 1 | Data, costs and engine already exist, and `15m` gives the most rows for ML |
-| Development data | 2018-08-01 to 2022-12-31 (154,944 bars). Jan-Jul 2018 is warm-up | Phase 1's train period. Every choice is made here |
-| **Final test data** | **2023-01-01 to 2024-12-31 (70,176 bars), used once, in Step 11** | Phase 1's test period, so both phases can be compared directly |
-| Label | Return over the next 24 hours: `Open[t+97] / Open[t+1] - 1` | The signal at the close of bar t is filled at the open of t+1, as in the Phase 1 engine. The average 24-hour move is 2.5%; a 15-minute move is only 0.24%, less than one round trip of costs |
-| Horizon | h = 96 bars (24 hours) | Labels of neighbouring bars overlap, so purging is really needed. 154,944 bars are only about 1,614 independent days |
-| Position | Long or flat (1 or 0) | The Phase 1 engine's trade list only works for 0 and 1, and results stay comparable |
-| Costs | 15 bps per side, so 30 bps per round trip | Same as Phase 1, also in the Monte Carlo exercise |
-| ML model | Random Forest. XGBoost only if there is time | Fewer settings to tune means fewer trials, and one ML model is enough for the deliverable |
-| Features | 13, fixed before any model: 9 indicators from my mentor's list + 4 from returns (section 2) | One indicator per idea. Changing the set after seeing results means new trials |
-| Indicator settings | Textbook values, listed in section 2 | Phase 1's best settings were chosen on this same data, so using them would leak |
-
-**Position rules** (both are tested, both count as trials)
-- **P1**: long when the forecast is > 0, otherwise flat.
-- **P2**: buy when the forecast is > 0.30% (one round trip of costs), sell when it is < 0.
-
-The signal is updated every 15 minutes, so it can flip many times a day. P1 may lose a lot to costs, which is why P2 has a gap between buying and selling. Always report the number of round trips.
-
-**Trial budget: 21 candidates**
-
-| Family | Variants | Trials |
-|---|---|---|
-| Regression | OLS, Ridge, LASSO × expanding or rolling training window × P1 or P2 | 12 |
-| Random Forest | `max_depth` 3 or 6 × `min_samples_leaf` 1,000 or 5,000 (about 10 or 50 days) × P1 or P2, expanding window | 8 |
-| Bollinger Bands | Buy below the lower band, sell above the middle band | 1 |
-
-Buy & Hold is the benchmark, not a trial. If I try anything else, it goes in the log and the number goes up.
-
-## 2. Features (ML)
-
-My mentor's list has 23 entries, but many measure the same thing. I compared the indicators with each other on the development data (`15m`, rank correlation, no future returns used, so this costs no trials). 11 of them fall into one group with an average correlation above 0.8. OLS can't separate such features, so I take **one per idea**.
-
-| Idea | Feature | Formula (never a raw price level) |
-|---|---|---|
-| Trend direction | SMA 20/50 | SMA20 / SMA50 - 1 |
-| Trend strength | ADX 14 | 0 to 100, no direction |
-| Overbought / oversold | RSI 14 | 0 to 100 |
-| Change in momentum | MACD 12/26/9 | (MACD - its signal line) / ATR14 |
-| Squeeze or expansion | Bollinger width 20/2 | (upper - lower) / middle |
-| Depth of recent falls | Ulcer Index 14 | from the 14-bar high, in % |
-| Volume behind the move | MFI 14 | 0 to 100 |
-| Buying or selling pressure | Chaikin Money Flow 20 | -1 to 1 |
-| Volume trend | OBV | change over 96 bars (1 day) / total volume of those bars |
-| Past returns | 1, 96 and 2,880 bars | log return (15 minutes, 1 day, 30 days) |
-| Rolling volatility | 672 bars (7 days) | std of 15-minute log returns |
-
-The highest correlation between two of these is 0.79 (1-day return and OBV). That is still enough to make single OLS coefficients unstable, which is why Ridge and LASSO are there too.
-
-**Not used, and why**
-
-| Indicator | Reason |
-|---|---|
-| Stochastic, CCI, Momentum, Keltner, Price Channels, Bollinger position, and price against its SMA, EMA, LWMA, KAMA or VWMA | Same group as RSI (above 0.8; Stochastic and Momentum above 0.7) |
-| EMA 20/50, SMMA, Ichimoku cloud, rolling VWAP | Same group as SMA 20/50 (above 0.8; SMMA is in the RSI group) |
-| ATR | 0.85 with Bollinger width. Only used to scale MACD |
-| Parabolic SAR, ATR trailing stops | Exit rules more than forecasts |
-| Ultimate, DPO, Mass, Fisher | One specialized oscillator (Ulcer) is enough |
-| Anchored VWAP | The anchor is usually picked by looking back at the chart, which is lookahead |
-| Market Breadth, Relative Strength Ratio | Need several coins, and I have one (question 2 in section 6) |
-
-Bollinger Bands also stay as the rule-based strategy of Exercise 3.
-
-## 3. How models are tested
-
-**Monte Carlo exercise: rounds of 3 chunks**
+## 2. How models are tested: rounds of 3 chunks
 
 ```
 chunk:        1        2        3        4
@@ -131,21 +67,7 @@ round 2:            [  IS  ][  OOS ][ LIVE ]
 
 IS and OOS choose the winners and are the source of the scenarios. The live chunk is only traded. The live chunks joined together are the result.
 
-**ML exercises: walk-forward**
-
-```
-2018-08         2020-01                       2022-12 | 2023-01        2024-12
-[ first train  ][ 6 test folds of 6 months each      ]|[ final test, once     ]
-```
-
-- **Walk-forward** (the main result): train on the past, test on the next 6 months, move forward. The 6 test folds are joined into one curve, 2020-2022 (1,096 days, with both the 2020-21 rise and the 2022 fall). **Expanding** trains on everything before the fold; **rolling** trains on the last year only.
-- **Fixed split**: train to 2021-12, test 2022. It stays inside the development data.
-- **Purged K-fold** (5 folds): only for measuring overfitting in Step 9.
-- **Purge**: drop the h = 96 training bars just before each test fold, because their labels end inside it.
-- **Embargo** (K-fold only): after each test fold, drop 96 bars for the overlap plus 1,549 more (1% of the data, about 16 days).
-- Scaling and LASSO's `alpha` are fitted on the training part only. The split that chooses `alpha` also needs the 96-bar purge.
-
-## 4. Steps
+## 3. Steps
 
 ### Done: Setup and statistics basics
 
@@ -153,10 +75,6 @@ IS and OOS choose the winners and are the source of the scenarios. The live chun
 - [x] `sortino` in `metrics.py`
 - [x] `00_statistics.ipynb`: ADF test, histogram and QQ plot with skew and kurtosis, t-test with normal and Newey-West errors. Results in `LOG.md`
 - [ ] One short paragraph each on lookahead, survivorship (Bitcoin is itself a survivor) and data snooping
-
----
-
-## Monte Carlo exercise
 
 ### Step 0: Reuse Phase 1
 
@@ -168,13 +86,14 @@ IS and OOS choose the winners and are the source of the scenarios. The live chun
 - [x] Copy the `30m` and `1h` price files into `data/`
 - [x] From `../Backtest/reports/rolling/`, copy `is_clusters_*`, `oos_clusters_*` and `members/` into `reports/rolling/`. Add `reports/rolling/members/` to `.gitignore`. The sweep tables (307 MB) stay in Backtest: only a rerun of IS or OOS needs them
 
-**Keep 2023-2024 closed**
-- [ ] New key `last_live: "2022-12-31"` in the `rolling` block. `keep_rounds(rounds, chunks, last_live)` in `rolling.py` keeps the rounds whose live chunk ends by that date. Every table is filtered with it right after loading. Expected: 12, 5 and 1 rounds
-- [ ] Make the chunks from the full date range **first**, then cut the prices at 2022-12-31. Chunks are counted back from the last bar of 2024, so cutting first would move every chunk
+**Only the rolling update**
+- [x] `setting.yaml` keeps only what the rolling stages read: `data`, `plot`, `costs`, `sweep`, `rolling`. The train/test split and the fixed SMA and RSI of Phase 1's single backtest are gone
+- [x] `shap` and `ta` removed from `requirements.txt`, because only the ML exercises need them. `scikit-learn` stays for k-means
 
 **Finish**
-- [ ] `numba` in `requirements.txt` (it compiles the scenario loop). The old day numbers become steps: Day 2 → Step 7 and Day 4 → Step 9 in `requirements.txt`, "before Day 5" → "before Step 11" in `CLAUDE.md`
-- [ ] Check: `pytest` passes, and the saved tables give the column "Won, old rule" of Step 1
+- [ ] `numba` in `requirements.txt` (it compiles the scenario loop), and installed
+- [ ] In `CLAUDE.md`, the rule about 2023-2024 is for the ML exercises only
+- [ ] Check: `pytest` passes, and the copied code gives the column "Won, old rule" of Step 1 from the saved models
 
 ### Step 1: New win rule on OOS
 
@@ -184,15 +103,25 @@ IS and OOS choose the winners and are the source of the scenarios. The live chun
 
 | Walk-forward | Sub-clusters | Won, old rule | Won, new rule | Models in the winners | Rounds with a winner |
 |---|---|---|---|---|---|
-| `sma_15m` | 129 | 28 | 28 | 9,785 | 3 of 12 |
-| `rsi_15m` | 99 | 36 | 37 | 30,755 | 6 of 12 |
-| `sma_30m` | 110 | 53 | 53 | 26,958 | 4 of 5 |
-| `rsi_30m` | 46 | 13 | 14 | 9,553 | 3 of 5 |
-| `sma_1h` | 23 | 23 | 23 | 8,821 | 1 of 1 |
-| `rsi_1h` | 6 | 6 | 6 | 3,157 | 1 of 1 |
-| **Total** | 413 | 159 | 161 | 89,029 | 18 of 36 |
+| `sma_15m` | 216 | 46 | 46 | 16,888 | 5 of 20 |
+| `rsi_15m` | 152 | 51 | 54 | 45,894 | 11 of 20 |
+| `sma_30m` | 141 | 69 | 69 | 34,123 | 6 of 9 |
+| `rsi_30m` | 73 | 36 | 38 | 30,722 | 5 of 9 |
+| `sma_1h` | 39 | 23 | 23 | 8,821 | 1 of 3 |
+| `rsi_1h` | 21 | 6 | 6 | 3,157 | 1 of 3 |
+| **Total** | 642 | 231 | 236 | 139,605 | 29 of 64 |
 
-The 2 new winners: `rsi_15m` round 5 (median Sharpe -0.65 on IS, -0.77 on OOS, 397 models) and `rsi_30m` round 2 (-0.46 and -0.57, 709 models). See question 6 in section 6.
+On `1h`, only round 1 has a winner, so rounds 2 and 3 stay in cash.
+
+The 5 new winners (see question 6 in section 5):
+
+| Sub-cluster | Median Sharpe on IS | Median Sharpe on OOS | Models |
+|---|---|---|---|
+| `rsi_15m` round 5 | -0.65 | -0.77 | 397 |
+| `rsi_15m` round 18 | -1.26 | -0.78 | 809 |
+| `rsi_15m` round 19 | -2.00 | -2.10 | 873 |
+| `rsi_30m` round 2 | -0.46 | -0.57 | 709 |
+| `rsi_30m` round 9 | -0.50 | -0.18 | 842 |
 
 - [ ] `judge_subclusters` in `out_of_sample.py`: `won = drop < max_drop`. Its test changes: IS -0.4 and OOS -0.1 now wins
 - [ ] Recompute `won` from the saved `drop` column. No k-means is rerun. The counts match the table
@@ -211,11 +140,11 @@ Expected (medians over the winners; the last 4 columns only for models with at l
 
 | Walk-forward | Trades per model | Models with ≥ 30 trades | Skew | Kurtosis | Win rate | Worst trade |
 |---|---|---|---|---|---|---|
-| `sma_15m` | 106 | 100% | +2.3 | 9.8 | 32% | -8% |
-| `sma_30m` | 93 | 100% | +2.4 | 9.5 | 33% | -8% |
+| `sma_15m` | 98 | 100% | +2.5 | 11.2 | 30% | -6% |
+| `sma_30m` | 89 | 100% | +2.5 | 10.2 | 33% | -7% |
 | `sma_1h` | 110 | 100% | +2.3 | 9.2 | 37% | -11% |
-| `rsi_15m` | 25 | 44% | -1.2 | 6.4 | 69% | -12% |
-| `rsi_30m` | 26 | 44% | -2.6 | 14.3 | 67% | -36% |
+| `rsi_15m` | 26 | 45% | -1.2 | 6.1 | 67% | -11% |
+| `rsi_30m` | 29 | 50% | -1.9 | 9.3 | 65% | -17% |
 | `rsi_1h` | 25 | 38% | -0.6 | 4.7 | 71% | -38% |
 
 - **SMA**, positive skew: many small losses, a few big wins.
@@ -257,7 +186,7 @@ A normal Python loop is far too slow here, so these functions are compiled with 
 - [ ] No lookahead: changing any price after the OOS chunk changes nothing
 
 **Run** (stage `rolling_montecarlo`, saves `mc_<walk>.csv`)
-- [ ] Time one round first. Expected: 5 to 20 µs per model and scenario on 12 threads, so 15 to 60 minutes per pass for all development rounds
+- [ ] Time one round first. Expected: 5 to 20 µs per model and scenario on 12 threads, so 20 to 95 minutes per pass for all rounds
 - [ ] Pass 1: 2,000 scenarios for every winner → the 10 best of each winning sub-cluster
 - [ ] Pass 2: 100,000 new scenarios for these → the final MDD95. Work in batches of 500 scenarios: 100,000 at once don't fit in memory
 - [ ] Save time in the market and round trips next to each MDD95, and Buy & Hold's MDD95 on the same scenarios
@@ -281,39 +210,172 @@ Read it like this: in 95 of 100 scenarios, SMA 13/170 falls less than 46.6% from
 - [ ] `pick_final(ranked, n_final)`: go down the ranking, lowest MDD95 first. Skip a model if its sub-cluster already has one. Stop at 5. Weight = 1 / number of final models
 - [ ] Test: ranking A1 40%, A2 41%, B1 43%, A3 44%, C1 47% (the letter is the sub-cluster) with `n_final` 2 → A1 and B1
 - [ ] Stage `rolling_final` saves `final_<walk>.csv`: parameters, sub-cluster, MDD95, average of the worst 5%, time in the market, round trips, weight
-- [ ] **Check what the ranking rewards.** A model that is rarely in the market has a small drawdown without being good. Rank correlation between MDD95 and time in the market, expected: on average about 0 for SMA (every model is in the market about half the time) and about +0.7 for RSI. In a quick test (50 models per sub-cluster, 300 scenarios), the chosen RSI models were in the market 41% of the time against 64% for all RSI winners, and only 3% in one round. See question 7 in section 6
+- [ ] **Check what the ranking rewards.** A model that is rarely in the market has a small drawdown without being good. Rank correlation between MDD95 and time in the market, expected: on average about 0 for SMA (every model is in the market about half the time) and about +0.7 for RSI. In a quick test on the rounds until 2022 (50 models per sub-cluster, 300 scenarios), the chosen RSI models were in the market 41% of the time against 64% for all RSI winners, and only 3% in one round. See question 7 in section 5
 - [ ] **Commit** `mc_*` and `final_*` before Step 6. The commit time proves that the choice came first
 
-### Step 6: Live run on the development rounds
+### Step 6: Live run
 
 - [ ] `trials.py`: `log_trial` adds one row to `reports/trials.csv` (id, time, model, settings, window, position rule, net Sharpe, note) and saves the daily net returns to `reports/trial_returns.csv`. Step 10 needs those returns
-- [ ] Stage `rolling_live` reads `final_` instead of `portfolio_`, and the live span ends with the last kept round. The rest of Phase 1's code stays: `live_round`, `join_live`, `compare_rows`
+- [ ] Stage `rolling_live` reads `final_` instead of `portfolio_`. The rest of Phase 1's code stays: `live_round`, `join_live`, `compare_rows`
 - [ ] **Run once.** Log 6 trials
 - [ ] Charts: live equity and drawdown of each walk-forward against Buy & Hold
 - [ ] Fill in the table (net of costs, daily drawdown, same dates for all three):
 
 | Walk-forward | Live from | Phase 1 pairs: Sharpe, return, max DD | Buy & Hold: Sharpe, return, max DD | **Monte Carlo**: Sharpe, return, max DD |
 |---|---|---|---|---|
-| `sma_15m` | 2019-04-19 | -0.66, -47%, -59% | 0.89, +271%, -72% | |
-| `rsi_15m` | 2019-04-19 | 0.49, +42%, -46% | 0.89, +271%, -72% | |
-| `sma_30m` | 2019-11-14 | 0.81, +106%, -48% | 0.76, +122%, -72% | |
-| `rsi_30m` | 2019-11-14 | 0.68, +69%, -48% | 0.76, +122%, -72% | |
-| `sma_1h` | 2021-07-31 | -1.50, -53%, -60% | -0.65, -53%, -72% | |
-| `rsi_1h` | 2021-07-31 | -0.90, -55%, -67% | -0.65, -53%, -72% | |
+| `sma_15m` | 2019-04-19 | -0.52, -55%, -61% | 1.10, +1,672%, -77% | |
+| `rsi_15m` | 2019-04-19 | 0.57, +103%, -46% | 1.10, +1,672%, -77% | |
+| `sma_30m` | 2019-11-14 | 0.94, +312%, -48% | 1.04, +962%, -77% | |
+| `rsi_30m` | 2019-11-14 | 0.74, +150%, -48% | 1.04, +962%, -77% | |
+| `sma_1h` | 2021-07-31 | -0.87, -53%, -60% | 0.70, +123%, -77% | |
+| `rsi_1h` | 2021-07-31 | -0.53, -56%, -67% | 0.70, +123%, -77% | |
 
-All live results end on 2022-09-19, the last full day of the development rounds.
+All live results end on 2024-12-31.
 
-- [ ] **Were the scenarios realistic?** Count how often a final model's live drawdown (on every bar) is worse than its MDD95. About 5% is right; much more means the scenarios are too mild. Models of one round share one market, so this is at most 18 independent cases
-- [ ] **Does the ranking work?** Rank correlation between MDD95 and the real live drawdown, over all winners of a round. The live `max_dd_net` of every model is in the backup's sweep tables. Only look at it after the live run
+- [ ] **Were the scenarios realistic?** Count how often a final model's live drawdown (on every bar) is worse than its MDD95. About 5% is right; much more means the scenarios are too mild. Models of one round share one market, so this is at most 29 independent cases
+- [ ] **Does the ranking work?** Rank correlation between MDD95 and the real live drawdown, over all winners of a round. The live `max_dd_net` of every model is in the sweep tables of `../Backtest`. Only look at it after the live run
 - [ ] `03_monte_carlo.ipynb`: idea, method, trade distributions, scenarios, ranking, live result, what failed
 
 ---
 
-## ML exercises
+## 4. Rules
+
+1. Every run is logged, also the bad ones.
+2. The Monte Carlo exercise uses the whole period, so no years are left over to check a later change. **All rules marked * must be final before Step 6.**
+3. Monte Carlo settings may be compared on IS and OOS. Once the live chunks have been run, any change of a setting is a new trial.
+4. ML exercises only: nothing from 2023-2024 is loaded into a plot, a test or a score before Step 11. Prices are cut at 2022-12-31 right after loading.
+5. If test R² is above 2% or net Sharpe above 3, look for lookahead before celebrating.
+6. **If something has to go** in the ML exercises, cut in this order: SHAP, Ridge, the rolling window, PBO. Never cut costs, purging, the trial log, the deflated Sharpe or the final test.
+
+**Structure**
+
+```
+main.py, setting.yaml     run the rolling stages (Phase 1, Step 0)
+src/          data_loader, costs, engine, metrics (Phase 1, already here)
+              config, strategies, sweep, rolling, clustering, in_sample, out_of_sample,
+              portfolio, live, compare, save, plotting/, stages/ (Phase 1, Step 0)
+              trade_stats, scenarios, montecarlo, final_models, trials (new, Steps 2-6)
+              features, validation, models, overfitting (new, Steps 7-10)
+tests/        one file per module
+notebooks/    00_statistics, 01_regression_alpha, 02_random_forest, 03_monte_carlo
+reports/      REPORT.md, trials.csv, trial_returns.csv, figures/, rolling/
+```
+
+| Deliverable | File |
+|---|---|
+| Monte Carlo drawdown study | `notebooks/03_monte_carlo.ipynb`, `reports/rolling/` |
+| Regression-based Alpha Model | `notebooks/01_regression_alpha.ipynb` |
+| ML Model Notebook, with trial log | `notebooks/02_random_forest.ipynb`, `reports/trials.csv` |
+| Performance Report | `reports/REPORT.md` |
+
+## 5. Questions for my mentor
+
+**Answered**
+
+1. Phase 1 Steps 13, 26 and 27 are still open. Finish them first, or after Phase 2?
+   → Start now with Phase 2.
+2. Is long or flat fine, or should the models also go short?
+   → Start with long or flat. If there is time, also build short.
+3. I use 9 indicators from your list, one per idea, because many of the others are nearly the same. Is any indicator missing that you want to see?
+   → No, it is fine with 9 indicators.
+
+**Open**
+
+4. Is one asset (BTCUSDT) enough, or do you expect several coins? Market Breadth and Relative Strength Ratio from your list need several.
+5. Phase 1 already tested 213,100 RSI and SMA models on this data. Is it enough to deflate by Phase 2's 21 trials and name Phase 1 as a limitation?
+6. Without "median OOS > 0", the win rule only adds sub-clusters that lost money on IS and on OOS (Step 1). Did you want that, or a different measure of the drop, for example an absolute gap: IS - OOS < 0.5?
+7. Ranking by drawdown prefers RSI models that are rarely in the market (Step 5). Should a final model also need a minimum time in the market, or should I rank by return divided by MDD95?
+8. Do you agree with my defaults (marked * in section 1)? Mainly: blocks of real bars instead of normal returns, no drift, at most 5 final models and one per sub-cluster.
+
+---
+
+# Part 2: ML exercises (paused until Step 6 is finished)
+
+## 6. Decisions
+
+| Decision | Value | Why |
+|---|---|---|
+| Asset | BTCUSDT spot, `15m` bars, from Phase 1 | Data, costs and engine already exist, and `15m` gives the most rows for ML |
+| Development data | 2018-08-01 to 2022-12-31 (154,944 bars). Jan-Jul 2018 is warm-up | Phase 1's train period. Every choice is made here |
+| **Final test data** | **2023-01-01 to 2024-12-31 (70,176 bars), used once, in Step 11** | Phase 1's test period, so both phases can be compared directly |
+| Label | Return over the next 24 hours: `Open[t+97] / Open[t+1] - 1` | The signal at the close of bar t is filled at the open of t+1, as in the Phase 1 engine. The average 24-hour move is 2.5%; a 15-minute move is only 0.24%, less than one round trip of costs |
+| Horizon | h = 96 bars (24 hours) | Labels of neighbouring bars overlap, so purging is really needed. 154,944 bars are only about 1,614 independent days |
+| Position | Long or flat (1 or 0) | The Phase 1 engine's trade list only works for 0 and 1, and results stay comparable |
+| Costs | 15 bps per side, so 30 bps per round trip | Same as Phase 1, also in the Monte Carlo exercise |
+| ML model | Random Forest. XGBoost only if there is time | Fewer settings to tune means fewer trials, and one ML model is enough for the deliverable |
+| Features | 13, fixed before any model: 9 indicators from my mentor's list + 4 from returns (section 7) | One indicator per idea. Changing the set after seeing results means new trials |
+| Indicator settings | Textbook values, listed in section 7 | Phase 1's best settings were chosen on this same data, so using them would leak |
+
+**Position rules** (both are tested, both count as trials)
+- **P1**: long when the forecast is > 0, otherwise flat.
+- **P2**: buy when the forecast is > 0.30% (one round trip of costs), sell when it is < 0.
+
+The signal is updated every 15 minutes, so it can flip many times a day. P1 may lose a lot to costs, which is why P2 has a gap between buying and selling. Always report the number of round trips.
+
+**Trial budget: 21 candidates**
+
+| Family | Variants | Trials |
+|---|---|---|
+| Regression | OLS, Ridge, LASSO × expanding or rolling training window × P1 or P2 | 12 |
+| Random Forest | `max_depth` 3 or 6 × `min_samples_leaf` 1,000 or 5,000 (about 10 or 50 days) × P1 or P2, expanding window | 8 |
+| Bollinger Bands | Buy below the lower band, sell above the middle band | 1 |
+
+Buy & Hold is the benchmark, not a trial. If I try anything else, it goes in the log and the number goes up.
+
+## 7. Features
+
+My mentor's list has 23 entries, but many measure the same thing. I compared the indicators with each other on the development data (`15m`, rank correlation, no future returns used, so this costs no trials). 11 of them fall into one group with an average correlation above 0.8. OLS can't separate such features, so I take **one per idea**.
+
+| Idea | Feature | Formula (never a raw price level) |
+|---|---|---|
+| Trend direction | SMA 20/50 | SMA20 / SMA50 - 1 |
+| Trend strength | ADX 14 | 0 to 100, no direction |
+| Overbought / oversold | RSI 14 | 0 to 100 |
+| Change in momentum | MACD 12/26/9 | (MACD - its signal line) / ATR14 |
+| Squeeze or expansion | Bollinger width 20/2 | (upper - lower) / middle |
+| Depth of recent falls | Ulcer Index 14 | from the 14-bar high, in % |
+| Volume behind the move | MFI 14 | 0 to 100 |
+| Buying or selling pressure | Chaikin Money Flow 20 | -1 to 1 |
+| Volume trend | OBV | change over 96 bars (1 day) / total volume of those bars |
+| Past returns | 1, 96 and 2,880 bars | log return (15 minutes, 1 day, 30 days) |
+| Rolling volatility | 672 bars (7 days) | std of 15-minute log returns |
+
+The highest correlation between two of these is 0.79 (1-day return and OBV). That is still enough to make single OLS coefficients unstable, which is why Ridge and LASSO are there too.
+
+**Not used, and why**
+
+| Indicator | Reason |
+|---|---|
+| Stochastic, CCI, Momentum, Keltner, Price Channels, Bollinger position, and price against its SMA, EMA, LWMA, KAMA or VWMA | Same group as RSI (above 0.8; Stochastic and Momentum above 0.7) |
+| EMA 20/50, SMMA, Ichimoku cloud, rolling VWAP | Same group as SMA 20/50 (above 0.8; SMMA is in the RSI group) |
+| ATR | 0.85 with Bollinger width. Only used to scale MACD |
+| Parabolic SAR, ATR trailing stops | Exit rules more than forecasts |
+| Ultimate, DPO, Mass, Fisher | One specialized oscillator (Ulcer) is enough |
+| Anchored VWAP | The anchor is usually picked by looking back at the chart, which is lookahead |
+| Market Breadth, Relative Strength Ratio | Need several coins, and I have one (question 4 in section 5) |
+
+Bollinger Bands also stay as the rule-based strategy of Exercise 3.
+
+## 8. How models are tested: walk-forward
+
+```
+2018-08         2020-01                       2022-12 | 2023-01        2024-12
+[ first train  ][ 6 test folds of 6 months each      ]|[ final test, once     ]
+```
+
+- **Walk-forward** (the main result): train on the past, test on the next 6 months, move forward. The 6 test folds are joined into one curve, 2020-2022 (1,096 days, with both the 2020-21 rise and the 2022 fall). **Expanding** trains on everything before the fold; **rolling** trains on the last year only.
+- **Fixed split**: train to 2021-12, test 2022. It stays inside the development data.
+- **Purged K-fold** (5 folds): only for measuring overfitting in Step 9.
+- **Purge**: drop the h = 96 training bars just before each test fold, because their labels end inside it.
+- **Embargo** (K-fold only): after each test fold, drop 96 bars for the overlap plus 1,549 more (1% of the data, about 16 days).
+- Scaling and LASSO's `alpha` are fitted on the training part only. The split that chooses `alpha` also needs the 96-bar purge.
+
+## 9. Steps
 
 ### Step 7: Features, label, time splits
 
-- [ ] `features.py`: the 13 features of section 2, one small function each, all known at the close of bar t. RSI comes from Phase 1's `compute_rsi`
+- [ ] Put `ta` (Step 7) and `shap` (Step 9) back into `requirements.txt`
+- [ ] `features.py`: the 13 features of section 7, one small function each, all known at the close of bar t. RSI comes from Phase 1's `compute_rsi`
 - [ ] 318 development bars have no trades (High = Low, volume 0), so MFI and CMF divide by zero on some of them. Fill with the neutral value: MFI 50, CMF 0. Never fill backwards
 - [ ] Check each indicator against the `ta` library, skipping the first 300 bars. They should match, except OBV: `ta` counts a bar with an unchanged close as buying, mine counts it as 0
 - [ ] `make_label(prices, h)`. The last h + 1 = 97 rows have no label and are dropped
@@ -357,68 +419,15 @@ R² on test data compares the model with "always predict the training mean". Exp
 
 **Two mistakes to avoid in the deflated Sharpe:** use the **daily** Sharpe, not the annual one, and normal kurtosis = 3 (`scipy.stats.kurtosis` gives 0 by default, so pass `fisher=False`).
 
----
-
-## Final test and report
-
 ### Step 11: Final test on 2023-2024, once
 
-- [ ] **ML:** load 2023-2024. Continue the same walk-forward (refit every 6 months, same settings) for the chosen regression, the chosen forest, Bollinger and Buy & Hold
-- [ ] **Monte Carlo:** set `last_live` to `"2024-12-31"` and run the stages of Steps 1-6 for the remaining rounds (13-20 on `15m`, 6-9 on `30m`, 2-3 on `1h`), with the same settings. Report all 6 walk-forwards over the whole live span and on 2023-2024 only
+- [ ] Load 2023-2024. Continue the same walk-forward (refit every 6 months, same settings) for the chosen regression, the chosen forest, Bollinger and Buy & Hold
 - [ ] Newey-West t-test on daily net returns. 2 years is short: a Sharpe below about 1.4 can't be significant
 - [ ] Nothing is changed after this run, whatever it shows
 
 ### Step 12: `reports/REPORT.md` (2-3 pages)
 
-- [ ] One table, development and final test side by side, with Phase 1's final results next to them: Sharpe, Sortino, max drawdown, return gross and net, round trips. ML models and the 6 Monte Carlo walk-forwards
+- [ ] One table, development and final test side by side, with Phase 1's final results next to them: Sharpe, Sortino, max drawdown, return gross and net, round trips. ML models and the 6 Monte Carlo walk-forwards (whole live span, and 2023-2024 only)
 - [ ] Equity and drawdown chart, forecast deciles, feature importance, MDD95 against the real live drawdown
-- [ ] Number of trials, DSR, PBO, limitations, conclusion. One limitation to name: Phase 1 already traded the same live chunks with another method, so they are not completely new to me
+- [ ] Number of trials, DSR, PBO, limitations, conclusion. One limitation to name: Phase 1 and the Monte Carlo exercise already traded 2023-2024, so these years are not completely new to me
 - [ ] Fresh clone works from the README, `pytest` passes, pull request to `main`
-
-## 5. Rules
-
-1. Every run is logged, also the bad ones.
-2. In Steps 0-10, nothing from 2023-2024 is used: prices are cut at 2022-12-31 right after loading, and Phase 1's tables are filtered to the development rounds. It is not plotted or scored before Step 11.
-3. Monte Carlo settings may be compared on IS and OOS. Once the live chunks have been run, any change of a setting is a new trial.
-4. If test R² is above 2% or net Sharpe above 3, look for lookahead before celebrating.
-5. **If something has to go**, cut in this order: SHAP, Ridge, the rolling window, PBO. Never cut costs, purging, the trial log, the deflated Sharpe or the final test.
-
-**Structure**
-
-```
-main.py, setting.yaml     run the rolling stages (Phase 1, Step 0)
-src/          data_loader, costs, engine, metrics (Phase 1, already here)
-              config, strategies, sweep, rolling, clustering, in_sample, out_of_sample,
-              portfolio, live, compare, save, plotting/, stages/ (Phase 1, Step 0)
-              trade_stats, scenarios, montecarlo, final_models, trials (new, Steps 2-6)
-              features, validation, models, overfitting (new, Steps 7-10)
-tests/        one file per module
-notebooks/    00_statistics, 01_regression_alpha, 02_random_forest, 03_monte_carlo
-reports/      REPORT.md, trials.csv, trial_returns.csv, figures/, rolling/
-```
-
-| Deliverable | File |
-|---|---|
-| Monte Carlo drawdown study | `notebooks/03_monte_carlo.ipynb`, `reports/rolling/` |
-| Regression-based Alpha Model | `notebooks/01_regression_alpha.ipynb` |
-| ML Model Notebook, with trial log | `notebooks/02_random_forest.ipynb`, `reports/trials.csv` |
-| Performance Report | `reports/REPORT.md` |
-
-## 6. Questions for my mentor
-
-**Answered**
-
-1. Phase 1 Steps 13, 26 and 27 are still open. Finish them first, or after Phase 2?
-   → Start now with Phase 2.
-2. Is long or flat fine, or should the models also go short?
-   → Start with long or flat. If there is time, also build short.
-3. I use 9 indicators from your list, one per idea, because many of the others are nearly the same. Is any indicator missing that you want to see?
-   → No, it is fine with 9 indicators.
-
-**Open**
-
-4. Is one asset (BTCUSDT) enough, or do you expect several coins? Market Breadth and Relative Strength Ratio from your list need several.
-5. Phase 1 already tested 213,100 RSI and SMA models on this data. Is it enough to deflate by Phase 2's 21 trials and name Phase 1 as a limitation?
-6. Without "median OOS > 0", the win rule only adds sub-clusters that lost money on IS and on OOS (Step 1). Did you want that, or a different measure of the drop, for example an absolute gap: IS - OOS < 0.5?
-7. Ranking by drawdown prefers RSI models that are rarely in the market (Step 5). Should a final model also need a minimum time in the market, or should I rank by return divided by MDD95?
-8. Do you agree with my defaults (marked * in section 1.1)? Mainly: blocks of real bars instead of normal returns, no drift, at most 5 final models and one per sub-cluster.

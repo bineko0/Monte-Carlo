@@ -5,7 +5,7 @@ from config import load_config, apply_override
 
 def test_load_config_has_main_sections():
     cfg = load_config()
-    for key in ["data", "sma", "rsi", "costs", "periods"]:
+    for key in ["data", "plot", "costs", "sweep", "rolling"]:
         assert key in cfg
 
 
