@@ -1,1 +1,13 @@
-.csv
+# Price data: large, and can be downloaded again
+data/
+
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+
+# Jupyter
+.ipynb_checkpoints/
+
+CLAUDE.md
