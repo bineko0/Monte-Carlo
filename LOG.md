@@ -26,3 +26,29 @@ The normal SE assumes uncorrelated observations. Newey-West corrects the SE for 
 Neighbouring 24h labels share 95 of their 96 steps, so the normal SE is far too small. Day 3 needs Newey-West for OLS. 96 lags is still a bit optimistic (192 lags: t = 1.43).
 
 **Conclusion:** the mean return is positive, but the data can't separate it from 0.
+
+# Day 2: Monte Carlo
+
+**Question:** how much can each winning model lose in the 5% worst scenarios?
+
+**1. New win rule** (`out_of_sample.py`)
+- Reuse the IS and OOS results from Phase 1.
+- Drop the condition "median OOS Sharpe > 0". A sub-cluster now wins if its median Sharpe falls by less than 50% from IS to OOS.
+- Update the winning sub-clusters: 231 → 236.
+
+**2. Trade statistics** (`trade_stats.py`)
+- For each winning model, describe its OOS trades: number of trades, mean, std, skew, kurtosis, win rate, worst and best trade.
+
+**3. Price scenarios** (`scenarios.py`)
+- Simulate new price paths by joining random blocks of real OOS bars.
+- Plot a small example (`plotting/scenarios.py`).
+
+**4. Monte Carlo** (`montecarlo.py`, ongoing)
+
+These functions work on one model in one scenario, and use `numba` for speed:
+- `sma_signal`, `rsi_signal`: recalculate the model's signals.
+- `path_drawdown`: calculate its max drawdown, net of costs.
+
+Then `tail` summarizes all scenarios of each model:
+- MDD95: in 95 of 100 scenarios, the max drawdown is smaller than this.
+- The average max drawdown of the 5% worst scenarios.

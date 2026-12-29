@@ -1,0 +1,43 @@
+data:                         # → load_prices(**cfg["data"])
+  ticker: BTCUSDT
+  market_type: spot
+  date_start: "2018-01-01"    # always load the full history (warm-up included)
+  date_end: "2024-12-31"
+  data_frequency: 15m           
+
+plot:
+  show: false                 # false = save PNG only
+
+costs:                        # → CostModel(**cfg["costs"])
+  fee_bps: 10
+  half_spread_bps: 1
+  slippage_bps: 4
+
+sweep:                        # each range: [first, last, step], last included
+  n_jobs: 12                  # processes: < 20 logical cores, so PC not overload
+  sma:
+    fast: [2, 100, 1]
+    slow: [3, 200, 1]
+  rsi:
+    period: [2, 30, 1]
+    buy_below: [10, 40, 1]
+    sell_above: [60, 90, 1]
+
+rolling:                      # Case 2: rolling update, chunks counted back from the last candle
+  period: ["2018-08-01", "2024-12-31"]
+  chunk_size: 10000           # candles per chunk
+  data_frequency: [15m, 30m, 1h]
+  min_round_trips: {15m: 3, 30m: 3, 1h: 4}  # fewer round trips in a chunk: the model sits out that chunk
+  sharpe_scale: [0.05, 0.95]  # net Sharpe -> 0-1 by these quantiles of the chunk's usable models, clipped
+  k_range: [2, 12]            # k-means tries k = 2, 3, ... 12, on IS and on OOS
+  ps_threshold: 0.8           # the largest k with prediction strength >= this wins
+  ps_splits: 5                # random half-splits averaged in the prediction strength
+  min_cluster_size: 100       # smaller clusters are dropped, on IS and on OOS
+  max_chosen: 5               # IS keeps at most this many clusters, highest median first
+  max_drop: 0.5               # OOS: a sub-cluster wins if it loses less than this share of its median IS
+  compare: ["2023-01-01", "2024-12-31"]     # also report the live result on these dates only
+
+montecarlo:
+  seed: 0                     # scenarios come from default_rng([seed, round, batch])
+  mean_block: 500             # average length of a block of real bars
+  example: [30m, 4]           # timeframe and round of the scenario chart
