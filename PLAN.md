@@ -161,12 +161,12 @@ IS and OOS choose the winners and are the source of the scenarios. The live chun
 ### Step 0: Reuse Phase 1
 
 **Code**, from `../Backtest`, branch `Finish-Rolling-Update`:
-- [ ] Copy with their tests: `config`, `strategies`, `sweep`, `rolling`, `clustering`, `in_sample`, `out_of_sample`, `portfolio`, `live`, `compare`, `save`, `plotting/` (`style`, `equity`, `live`), `stages/` (`rolling_sweep`, `rolling_is`, `rolling_oos`, `rolling_live`, `rolling_live_plot`), `main.py`. Not `pairs.py` and `rolling_pairs.py`: Steps 3-5 replace them. Remove the stages that aren't copied from `main.py`
-- [ ] Take `setting.yaml` from GitHub (`chunk_size` 10000, `min_round_trips` 4 on `1h`). My local Backtest file says 5000 and 3, which doesn't fit the saved tables
+- [x] Copy with their tests: `config`, `strategies`, `sweep`, `rolling`, `clustering`, `in_sample`, `out_of_sample`, `portfolio`, `live`, `compare`, `save`, `plotting/` (`style`, `equity`, `live`), `stages/` (`rolling_sweep`, `rolling_is`, `rolling_oos`, `rolling_live`, `rolling_live_plot`), `main.py`. Not `pairs.py` and `rolling_pairs.py`: Steps 3-5 replace them. Remove the stages that aren't copied from `main.py`
+- [x] Take `setting.yaml` from `../Backtest` (`chunk_size` 10000, `min_round_trips` 4 on `1h`). The saved tables were made with these values
 
 **Data**
-- [ ] Copy the `30m` and `1h` price files into `data/`
-- [ ] From `../Backtest_backup/rolling_chunk10000/`, copy `is_clusters_*`, `oos_clusters_*` and `members/` into `reports/rolling/`. Add `reports/rolling/members/` to `.gitignore`. The sweep tables (307 MB) stay in the backup: only a rerun of IS or OOS needs them
+- [x] Copy the `30m` and `1h` price files into `data/`
+- [x] From `../Backtest/reports/rolling/`, copy `is_clusters_*`, `oos_clusters_*` and `members/` into `reports/rolling/`. Add `reports/rolling/members/` to `.gitignore`. The sweep tables (307 MB) stay in Backtest: only a rerun of IS or OOS needs them
 
 **Keep 2023-2024 closed**
 - [ ] New key `last_live: "2022-12-31"` in the `rolling` block. `keep_rounds(rounds, chunks, last_live)` in `rolling.py` keeps the rounds whose live chunk ends by that date. Every table is filtered with it right after loading. Expected: 12, 5 and 1 rounds

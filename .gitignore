@@ -10,4 +10,7 @@ __pycache__/
 # Jupyter
 .ipynb_checkpoints/
 
+# Models per cluster: 64 MB, copied from Phase 1
+reports/rolling/members/
+
 CLAUDE.md
