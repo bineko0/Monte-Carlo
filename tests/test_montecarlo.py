@@ -5,7 +5,7 @@ import pytest
 
 from engine import run_backtest
 from metrics import drawdown
-from montecarlo import path_drawdown, rsi_signal, sma_signal
+from montecarlo import path_drawdown, rsi_signal, sma_signal, tail
 from strategies import RSIStrategy, SMACrossover
 from test_strategies import make_random_price
 from portfolio import close_out
@@ -89,3 +89,33 @@ def test_rsi_signal_equals_phase_1(period, buy_below, sell_above):
     assert (rsi_signal(close, 0, period, buy_below, sell_above, 0) == full).all()
     start = full[999]                                                   # the signal just before bar 1000
     assert (rsi_signal(close[500:], 500, period, buy_below, sell_above, start) == full[1000:]).all()
+
+
+def test_tail_matches_hand_example():
+    mdd95, worst = tail(np.arange(1, 101))                              # 1, 2, ..., 100
+    assert (mdd95, worst) == (pytest.approx(95.05), pytest.approx(98))
+
+
+def test_tail_keeps_models_apart():
+    one = np.arange(1, 101)
+    mdd95, worst = tail(np.column_stack([one, 2 * one[::-1]]))          # 100 scenarios, 2 models; order must not matter
+    assert mdd95.tolist() == pytest.approx([95.05, 190.10])
+    assert worst.tolist() == pytest.approx([98, 196])
+
+
+def test_tail_of_a_model_that_rarely_falls():
+    drawdowns = np.array([0.0] * 97 + [0.5] * 3)                        # it falls in 3 of 100 scenarios only
+    mdd95, worst = tail(drawdowns)
+    assert mdd95 == 0                                                   # MDD95 sees no risk at all
+    assert worst == pytest.approx(0.3)                                  # (0 + 0 + 0.5 + 0.5 + 0.5) / 5
+
+
+def test_tail_rejects_negative_drawdowns():
+    with pytest.raises(ValueError):
+        tail(np.array([-0.1, -0.2]))
+
+
+def test_tail_gives_the_values_known_from_theory():
+    mdd95, worst = tail(np.random.default_rng(0).exponential(1, size=100_000))
+    assert mdd95 == pytest.approx(np.log(20), abs=0.05)                 # 3.00
+    assert worst == pytest.approx(np.log(20) + 1, abs=0.05)             # 4.00

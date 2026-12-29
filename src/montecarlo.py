@@ -79,3 +79,13 @@ def rsi_signal(close, first, period, buy_below, sell_above, start):
         signal[t - first] = state                       # in between: keep the last decision
 
     return signal
+
+
+def tail(drawdowns, level = 0.95):
+    """For each model: MDD95 and average of worst 5% through all scenarios"""
+    drawdowns = np.asanyarray(drawdowns)
+    if drawdowns.min() < 0:
+        raise ValueError("Drawdowns must be losses above 0, e.g. 0.20 for a fall of 20%")
+    n_worst = max(1, round(len(drawdowns) * (1 - level)))                       # 2000 scenarios => return 100 scenarios as 5% worst
+    worst = np.sort(drawdowns, axis = 0)[-n_worst:]                             # sort ascending => take last = largest
+    return np.quantile(drawdowns, level, axis=0), worst.mean(axis=0)            # boundary for 5% worsts, avg of 5% worsts
