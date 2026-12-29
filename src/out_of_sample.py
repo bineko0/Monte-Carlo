@@ -26,6 +26,11 @@ def split_on_oos(members, oos_rows, ranges, min_round_trips, rolling):          
     return k, whole, members.assign(sub=labels)
 
 
+def mark_winners(clusters, max_drop):
+    """The win rule: a sub-cluster wins if it lost less than max_drop of its median IS"""
+    return clusters.assign(won=clusters["drop"] < max_drop)     # IS 1.0 needs OOS > 0.5, IS -1.0 needs OOS > -1.5
+
+
 def judge_subclusters(members, max_drop):
     """One row per sub-cluster: its medians on IS and OOS, and whether it won"""
     clusters = members[members["sub"] >= 0].groupby("sub").agg(
@@ -34,8 +39,7 @@ def judge_subclusters(members, max_drop):
         median_oos=("oos_sharpe", "median"),
     ).reset_index()
     clusters["drop"] = (clusters["median_is"] - clusters["median_oos"]) / clusters["median_is"].abs()
-    clusters["won"] = (clusters["median_oos"] > 0) & (clusters["drop"] < max_drop)
-    return clusters
+    return mark_winners(clusters, max_drop)
 
 
 def oos_round(is_members, oos_rows, ranges, min_round_trips, rolling):

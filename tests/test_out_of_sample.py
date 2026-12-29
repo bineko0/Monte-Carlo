@@ -29,7 +29,7 @@ def test_judge_subclusters_matches_hand_example():
     assert clusters["sub"].tolist() == [0, 1, 2, 3]                 # -1 is ignored
     assert clusters["size"].tolist() == [3, 3, 3, 3]
     assert clusters["drop"].tolist() == pytest.approx([0.2 / 1.5, 1.1 / 1.3, -0.7 / 0.8, 0.4 / 0.3])
-    assert clusters["won"].tolist() == [True, False, True, False]   # 1 dropped too much, 3 loses money
+    assert clusters["won"].tolist() == [True, False, True, False]   # 1 and 3 dropped too much
 
 
 def test_judge_subclusters_max_drop_is_a_share_of_median_is():
@@ -39,7 +39,7 @@ def test_judge_subclusters_max_drop_is_a_share_of_median_is():
         "oos_sharpe": [0.8, 0.75, 0.2, 0.5, -0.1],
     })
     clusters = judge_subclusters(members, max_drop=0.5)
-    assert clusters["won"].tolist() == [True, False, False, True, False]    # 1 lost exactly half: out
+    assert clusters["won"].tolist() == [True, False, False, True, True]     # 1 lost exactly half: out. 4 loses money twice, but wins
 
 
 def test_split_on_oos_separates_what_held_up_from_what_did_not():

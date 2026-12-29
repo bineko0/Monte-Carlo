@@ -1,4 +1,4 @@
-"""Check the copy: the saved models give Phase 1's 231 winning sub-clusters again"""
+"""Check the saved OOS tables: judged again from the saved models, they give the winners of PLAN.md, Step 1"""
 import pandas as pd
 import pytest
 
@@ -6,8 +6,14 @@ from config import load_config
 from out_of_sample import judge_subclusters
 from save import REPORTS_DIR, load_members, load_rolling_rows
 
-WINNERS = {"sma_15m": 46, "rsi_15m": 51, "sma_30m": 69,         # "Won, old rule" in PLAN.md, Step 1
-           "rsi_30m": 36, "sma_1h": 23, "rsi_1h": 6}            # sum: 231
+WINNERS = {                         # new rule: (winners, models in the winners, rounds with a winner)
+    "sma_15m": (46, 16888, 5),
+    "rsi_15m": (54, 45894, 11),     # old rule: 51 winners
+    "sma_30m": (69, 34123, 6),
+    "rsi_30m": (38, 30722, 5),      # old rule: 36 winners
+    "sma_1h": (23, 8821, 1),
+    "rsi_1h": (6, 3157, 1),
+}                                   # sum: (236, 139605, 29)
 COLUMNS = ["round", "parent", "sub", "size", "median_is", "median_oos", "drop", "won"]
 
 pytestmark = pytest.mark.skipif(not (REPORTS_DIR/"rolling"/"members").exists(),
@@ -24,8 +30,10 @@ def judge_again(walk):
 
 
 @pytest.mark.parametrize("walk", WINNERS)
-def test_number_of_winners_matches_phase_1(walk):
-    assert judge_again(walk)["won"].sum() == WINNERS[walk]
+def test_winners_match_the_plan(walk):
+    clusters = judge_again(walk)
+    winners = clusters[clusters["won"]]
+    assert (len(winners), winners["size"].sum(), winners["round"].nunique()) == WINNERS[walk]
 
 
 @pytest.mark.parametrize("walk", WINNERS)

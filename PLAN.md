@@ -123,8 +123,8 @@ The 5 new winners (see question 6 in section 5):
 | `rsi_30m` round 2 | -0.46 | -0.57 | 709 |
 | `rsi_30m` round 9 | -0.50 | -0.18 | 842 |
 
-- [ ] `judge_subclusters` in `out_of_sample.py`: `won = drop < max_drop`. Its test changes: IS -0.4 and OOS -0.1 now wins
-- [ ] Recompute `won` from the saved `drop` column. No k-means is rerun. The counts match the table
+- [x] `judge_subclusters` in `out_of_sample.py`: `won = drop < max_drop`. Its test changes: IS -0.4 and OOS -0.1 now wins
+- [x] Recompute `won` from the saved `drop` column. No k-means is rerun. The counts match the table
 
 ### Step 2: Distribution of trade returns
 

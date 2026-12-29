@@ -3,6 +3,7 @@
     python main.py rolling_sweep
     python main.py rolling_is
     python main.py rolling_oos
+    python main.py rolling_judge
     python main.py rolling_live
     python main.py rolling_live_plot
     python main.py rolling_is rolling_oos --set sweep.n_jobs=6
@@ -15,12 +16,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent/"src"))      # put src/ first in search list
 
 from config import load_config
-from stages import rolling_sweep, rolling_is, rolling_oos, rolling_live, rolling_live_plot
+from stages import rolling_sweep, rolling_is, rolling_oos, rolling_judge, rolling_live, rolling_live_plot
 
 STAGES = {
     "rolling_sweep": rolling_sweep.run,
     "rolling_is": rolling_is.run,
     "rolling_oos": rolling_oos.run,
+    "rolling_judge": rolling_judge.run,
     "rolling_live": rolling_live.run,
     "rolling_live_plot": rolling_live_plot.run,
 }
