@@ -91,9 +91,9 @@ IS and OOS choose the winners and are the source of the scenarios. The live chun
 - [x] `shap` and `ta` removed from `requirements.txt`, because only the ML exercises need them. `scikit-learn` stays for k-means
 
 **Finish**
-- [ ] `numba` in `requirements.txt` (it compiles the scenario loop), and installed
-- [ ] In `CLAUDE.md`, the rule about 2023-2024 is for the ML exercises only
-- [ ] Check: `pytest` passes, and the copied code gives the column "Won, old rule" of Step 1 from the saved models
+- [x] `numba` in `requirements.txt` (it compiles the scenario loop), and installed
+- [x] In `CLAUDE.md`, the rule about 2023-2024 is for the ML exercises only
+- [x] Check: `pytest` passes, and the copied code gives the column "Won, old rule" of Step 1 from the saved models
 
 ### Step 1: New win rule on OOS
 
