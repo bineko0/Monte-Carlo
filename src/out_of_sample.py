@@ -42,6 +42,11 @@ def judge_subclusters(members, max_drop):
     return mark_winners(clusters, max_drop)
 
 
+def keep_winners(members, clusters):
+    """All models of all winning sub-clusters; sub starts at 0 again in every parent and round"""
+    key = ["round", "parent", "sub"]
+    return members.merge(clusters.loc[clusters["won"], key], on=key)
+
 def oos_round(is_members, oos_rows, ranges, min_round_trips, rolling):
     """Split and judge every chosen cluster of one round; parent = the IS cluster it comes from"""
     chosen = is_members[is_members["chosen"]]                           # only keep chosen members from IS

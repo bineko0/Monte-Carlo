@@ -36,3 +36,8 @@ rolling:                      # Case 2: rolling update, chunks counted back from
   max_chosen: 5               # IS keeps at most this many clusters, highest median first
   max_drop: 0.5               # OOS: a sub-cluster wins if it loses less than this share of its median IS
   compare: ["2023-01-01", "2024-12-31"]     # also report the live result on these dates only
+
+montecarlo:
+  seed: 0                     # scenarios come from default_rng([seed, round, batch])
+  mean_block: 500             # average length of a block of real bars
+  example: [30m, 4]           # timeframe and round of the scenario chart

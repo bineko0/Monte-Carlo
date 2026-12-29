@@ -45,14 +45,14 @@ Rules marked * are defaults that still need my mentor's OK (section 5).
 | Costs | 15 bps per side, so 30 bps per round trip | Same as Phase 1 |
 | Winner on OOS | The sub-cluster's median Sharpe drops by less than 50%. Nothing else | My new rule. Step 1 shows what it changes |
 | Scenario length * | 10,000 bars, one live chunk | A longer path has a deeper drawdown, so a scenario must be as long as the live chunk |
-| Source of the scenarios * | The 20,000 real bars of the round's IS and OOS chunks | All known before live, and the same bars that chose the models |
-| Price model * | Random blocks of real bars, 500 bars long on average (stationary bootstrap) | SMA lives on trends, and blocks keep them. With normal returns or single shuffled bars, the SMA ranking only counts trades: rank correlation +0.82 to +0.97 on the 3 rounds tested. Step 4 checks it |
-| Drift * | The average log return is removed | My t-test can't tell the average return from 0 (t = 1.30). On `1h` round 1, prices rose 183% per chunk; keeping that would assume it goes on |
-| Start of a scenario * | The last 500 real bars as warm-up. Each RSI model starts with its real last signal | The same situation as live: indicators are ready, and a model can already be long |
+| Source of the scenarios * | The 10,000 real bars of the round's OOS chunk only. IS is not used | The models were clustered and chosen by their IS result, as in Step 2. OOS is also the newest data before live. The price: less variety, because a scenario is as long as its source, and one unusual OOS chunk shapes all scenarios of its round |
+| Price model * | Random blocks of real bars, 500 bars long on average (stationary bootstrap) | SMA lives on trends, and blocks keep them. With normal returns or single shuffled bars, the SMA ranking only counts trades: rank correlation +0.73 to +0.96 on the 3 rounds tested. Step 4 checks it |
+| Drift * | The average log return is removed | My t-test can't tell the average return from 0 (t = 1.30). On `1h` round 1, prices rose 336% in the OOS chunk; keeping that would assume it goes on |
+| Start of a scenario * | The last 500 bars of the OOS chunk as warm-up. Each RSI model starts with its real last signal | The same situation as live: indicators are ready, and a model can already be long |
 | Risk number | **MDD95**: in 95 of 100 scenarios the max drawdown is smaller than this. Net of costs, measured on every bar | It answers the question above. The average of the 5% worst scenarios is reported next to it |
 | Number of scenarios * | 2,000 for every winner, then **100,000** for the 10 best models of each winning sub-cluster | 100,000 for all 139,605 winners would take 19 to 78 hours on this laptop. In a test on one round, 2,000 never put a true top-5 model below rank 7 |
 | Same scenarios | All models of one timeframe and round get the same scenarios | A difference then comes from the models, not from luck |
-| Final models * | Go down the MDD95 ranking, take at most one model per sub-cluster, stop at 5. Equal money each | The plain top 5 comes from only 1 to 3 sub-clusters: near copies such as SMA 13/170, 14/167, 14/168 |
+| Final models * | Go down the MDD95 ranking, take at most one model per sub-cluster, stop at 5. Equal money each | The plain top 5 comes from only 1 to 3 sub-clusters: near copies such as SMA 21/163, 22/162, 22/160 |
 | No winner in a round | Cash | As in Phase 1 |
 
 **Trials:** 6, one per walk-forward. All 6 are reported and none is picked, so they don't count in the deflated Sharpe of Step 10. If I ever pick the best one, they do.
@@ -65,7 +65,7 @@ round 1:   [  IS  ][  OOS ][ LIVE ]
 round 2:            [  IS  ][  OOS ][ LIVE ]
 ```
 
-IS and OOS choose the winners and are the source of the scenarios. The live chunk is only traded. The live chunks joined together are the result.
+IS and OOS choose the winners. Only OOS is the source of the scenarios. The live chunk is only traded. The live chunks joined together are the result.
 
 ## 3. Steps
 
@@ -128,32 +128,35 @@ The 5 new winners (see question 6 in section 5):
 
 ### Step 2: Distribution of trade returns
 
-Run every winner on its IS and OOS chunk, list its trades, and describe their net returns. Nothing is filtered here. This step shows what kind of risk each strategy takes.
+Run every winner on its OOS chunk only, list its trades, and describe their net returns. Nothing is filtered here. This step shows what kind of risk each strategy takes.
 
-- [ ] `trade_stats.py`: `trade_returns(strategy, prices, spans, cost_rate)` uses `run_on_chunk` and `extract_trades`. `describe(returns)` gives the number of trades, mean, std, skew, kurtosis (normal = 3, so `fisher=False`), win rate, worst and best trade
-- [ ] Test `describe` by hand: trades of -1%, -1%, -1%, +7% → mean 1%, win rate 25%, skew 1.15, kurtosis 2.33
-- [ ] Skew and kurtosis only for models with at least 30 trades. With fewer, one single trade decides them
-- [ ] Stage `rolling_trades`, on many cores with `run_parallel`. Time one round first
+Why not IS: the models were clustered and chosen by their IS result, so their IS trades look better than they should. OOS is cleaner but not clean, because it chose the winning sub-clusters. The price is fewer trades, so few RSI models reach 30.
+
+- [x] `trade_stats.py`: `trade_returns(strategy, prices, start, end, cost_rate)` uses `run_on_chunk` and `extract_trades`. `describe(returns)` gives the number of trades, mean, std, skew, kurtosis (normal = 3, so `fisher=False`), win rate, worst and best trade
+- [x] Test `describe` by hand: trades of -1%, -1%, -1%, +7% → mean 1%, win rate 25%, skew 1.15, kurtosis 2.33
+- [x] Skew and kurtosis only for models with at least 30 trades. With fewer, one single trade decides them
+- [x] Stage `rolling_trades`, on many cores with `run_parallel`. Time one round first
 - [ ] Chart: histogram of the trade returns of one SMA winner and one RSI winner, each with a normal curve
 
-Expected (medians over the winners; the last 4 columns only for models with at least 30 trades):
+Expected on OOS (medians over the winners; the last 4 columns only for models with at least 30 trades). Computed on 1,000 random winners per walk-forward, and on all 3,157 for `rsi_1h`, so the full run can differ a little:
 
 | Walk-forward | Trades per model | Models with ≥ 30 trades | Skew | Kurtosis | Win rate | Worst trade |
 |---|---|---|---|---|---|---|
-| `sma_15m` | 98 | 100% | +2.5 | 11.2 | 30% | -6% |
-| `sma_30m` | 89 | 100% | +2.5 | 10.2 | 33% | -7% |
-| `sma_1h` | 110 | 100% | +2.3 | 9.2 | 37% | -11% |
-| `rsi_15m` | 26 | 45% | -1.2 | 6.1 | 67% | -11% |
-| `rsi_30m` | 29 | 50% | -1.9 | 9.3 | 65% | -17% |
-| `rsi_1h` | 25 | 38% | -0.6 | 4.7 | 71% | -38% |
+| `sma_15m` | 46 | 97% | +1.9 | 7.1 | 36% | -5% |
+| `sma_30m` | 44 | 90% | +2.2 | 8.3 | 34% | -6% |
+| `sma_1h` | 54 | 100% | +2.1 | 7.9 | 35% | -10.5% |
+| `rsi_15m` | 14 | 25% | -1.3 | 5.8 | 66% | -10% |
+| `rsi_30m` | 14 | 26% | -1.4 | 6.8 | 65% | -11% |
+| `rsi_1h` | 9 | 2% | -0.6 | 4.9 | 77% | -31% |
 
 - **SMA**, positive skew: many small losses, a few big wins.
-- **RSI**, negative skew: many small wins, a few big losses. It has no stop-loss, so one trade can lose more than a third.
-- About 25 RSI trades say little about the worst case. That is why Step 3 makes new scenarios.
+- **RSI**, negative skew: many small wins, a few big losses. It has no stop-loss, so one trade can lose almost a third.
+- The RSI shape comes from the minority of models that trade often. On `rsi_1h` that is only 65 of 3,157 models, all from one round, so its last 4 columns are weak evidence.
+- About 9 to 14 RSI trades say little about the worst case. That is why Step 3 makes new scenarios.
 
 ### Step 3: Price scenarios (`scenarios.py`)
 
-One scenario = 10,000 bars glued together from random blocks of real bars. Start at a random real bar and copy the bars that follow it. After each bar, jump to a new random bar with probability 1/500.
+One scenario = 10,000 bars glued together from random blocks of the round's OOS bars. Start at a random real bar and copy the bars that follow it. After each bar, jump to a new random bar with probability 1/500.
 
 | Function | Input → output |
 |---|---|
@@ -161,12 +164,12 @@ One scenario = 10,000 bars glued together from random blocks of real bars. Start
 | `remove_drift(gap, bar)` | → `bar` × exp(-average log return) |
 | `block_index(rng, n_history, n_bars, n_scenarios, mean_block)` | → one row per scenario: which real bar stands at each place |
 
-- [ ] Test `block_index` on 5 real bars (0 to 4), with jumps at places 0 and 3 to bars 3 and 1 → 3, 4, 0, 1, 2 (after the last bar comes the first)
-- [ ] Test the price: from 100, with `bar` 1.10, 0.90, 1.05 and no gaps → 110, 99, 103.95
-- [ ] Test: after `remove_drift`, the average log return is 0
-- [ ] Test: the same seed gives the same scenarios. Use `default_rng([seed, round, batch])`
-- [ ] **Known answer:** simulate normal returns with no drift, std σ = 0.5% per bar, T = 10,000 bars. The average drawdown of the log price must be about 1.24 × σ√T. Theory gives √(π/2) = 1.2533 for a price that moves continuously; bars miss the exact top and bottom
-- [ ] Chart: 20 scenarios next to the real path
+- [x] Test `block_index` on 5 real bars (0 to 4), with jumps at places 0 and 3 to bars 3 and 1 → 3, 4, 0, 1, 2 (after the last bar comes the first)
+- [x] Test the price: from 100, with `bar` 1.10, 0.90, 1.05 and no gaps → 110, 99, 103.95
+- [x] Test: after `remove_drift`, the average log return is 0
+- [x] Test: the same seed gives the same scenarios. Use `default_rng([seed, round, batch])`
+- [x] **Known answer:** simulate normal returns with no drift, std σ = 0.5% per bar, T = 10,000 bars. The average drawdown of the log price must be about 1.24 × σ√T. Theory gives √(π/2) = 1.2533 for a price that moves continuously; bars miss the exact top and bottom
+- [x] Chart: 20 scenarios next to the real path of the same OOS chunk
 
 ### Step 4: Worst-case drawdown of every winner (`montecarlo.py`)
 
@@ -180,7 +183,7 @@ A normal Python loop is far too slow here, so these functions are compiled with 
 | `tail(drawdowns, level=0.95)` | → MDD95, and the average of the worst 5% |
 
 **Tests**
-- [ ] **The most important one:** on the real IS and OOS chunks, `path_drawdown` equals `drawdown(equity_net).min()` of Phase 1's `run_on_chunk`, up to 1e-9, for 60 random winners per walk-forward. One known exception: when the two averages are equal, rounding decides the signal (SMA 6/80 on `15m`, 2019-01-23 12:45)
+- [ ] **The most important one:** on the real OOS chunk, `path_drawdown` equals `drawdown(equity_net).min()` of Phase 1's `run_on_chunk`, up to 1e-9, for 60 random winners per walk-forward. One known exception: when the two averages are equal, rounding decides the signal (SMA 6/80 on `15m`, 2019-01-23 12:45)
 - [ ] Equity 1, 1.1, 0.88, 1.0 → max drawdown 0.88 / 1.1 - 1 = -20%
 - [ ] `tail` of 1, 2, ..., 100 → 95.05 and 98
 - [ ] No lookahead: changing any price after the OOS chunk changes nothing
@@ -191,26 +194,26 @@ A normal Python loop is far too slow here, so these functions are compiled with 
 - [ ] Pass 2: 100,000 new scenarios for these → the final MDD95. Work in batches of 500 scenarios: 100,000 at once don't fit in memory
 - [ ] Save time in the market and round trips next to each MDD95, and Buy & Hold's MDD95 on the same scenarios
 - [ ] Precision: the largest error should fall from about 1 to 1.5 points with 2,000 scenarios to about 0.2 points with 100,000 (it shrinks with √N)
-- [ ] Check the price model on `sma_30m` round 3 (150 random winners, 400 scenarios): rank correlation between MDD95 and the number of trades. Expected: about +0.95 with normal returns, +0.93 with single shuffled bars, +0.5 with blocks. Without blocks, the ranking mostly counts trades
+- [ ] Check the price model on `sma_30m` round 3 (150 random winners, 400 scenarios): rank correlation between MDD95 and the number of trades. Expected: about +0.93 with normal returns, +0.95 with single shuffled bars, +0.8 with blocks. So on this round blocks help only a little. On `sma_30m` round 4 and `sma_1h` round 1 they help more: about +0.5 and +0.2
 
-**Reference round: SMA on `30m`, round 4** (992 winners in 4 sub-clusters, scenarios from 2020-06-09 to 2021-07-30). The best model of each sub-cluster, with 100,000 scenarios:
+**Reference round: SMA on `30m`, round 4** (992 winners in 4 sub-clusters, scenarios from its OOS chunk, 2021-01-03 to 2021-07-30). The best model of each sub-cluster, with 100,000 scenarios:
 
 | Model | Median drawdown | **MDD95** | Average of the worst 5% |
 |---|---|---|---|
-| 13/170 | 29% | **46.6%** | 51.0% |
-| 11/177 | 30% | **48.0%** | 52.5% |
-| 16/170 | 30% | **48.4%** | 52.8% |
-| 5/167 | 31% | **50.0%** | 54.6% |
-| Buy & Hold | 49% | **74.1%** | 78.9% |
+| 13/157 | 29% | **47.1%** | 52.0% |
+| 21/163 | 30% | **47.7%** | 52.6% |
+| 10/173 | 31% | **49.8%** | 54.9% |
+| 10/158 | 32% | **50.9%** | 56.0% |
+| Buy & Hold | 54% | **78.2%** | 82.3% |
 
-Read it like this: in 95 of 100 scenarios, SMA 13/170 falls less than 46.6% from its peak. My numbers should be within 0.5 points of these; the seed is different, so they won't be identical.
+Read it like this: in 95 of 100 scenarios, SMA 13/157 falls less than 47.1% from its peak. My numbers should be within 0.5 points of these; the seed is different, so they won't be identical.
 
 ### Step 5: Ranking and final models (`final_models.py`)
 
 - [ ] `pick_final(ranked, n_final)`: go down the ranking, lowest MDD95 first. Skip a model if its sub-cluster already has one. Stop at 5. Weight = 1 / number of final models
 - [ ] Test: ranking A1 40%, A2 41%, B1 43%, A3 44%, C1 47% (the letter is the sub-cluster) with `n_final` 2 → A1 and B1
 - [ ] Stage `rolling_final` saves `final_<walk>.csv`: parameters, sub-cluster, MDD95, average of the worst 5%, time in the market, round trips, weight
-- [ ] **Check what the ranking rewards.** A model that is rarely in the market has a small drawdown without being good. Rank correlation between MDD95 and time in the market, expected: on average about 0 for SMA (every model is in the market about half the time) and about +0.7 for RSI. In a quick test on the rounds until 2022 (50 models per sub-cluster, 300 scenarios), the chosen RSI models were in the market 41% of the time against 64% for all RSI winners, and only 3% in one round. See question 7 in section 5
+- [ ] **Check what the ranking rewards.** A model that is rarely in the market has a small drawdown without being good. Rank correlation between MDD95 and time in the market, expected: on average about 0 for SMA (every model is in the market about half the time) and about +0.7 for RSI. In a quick test on all 29 rounds with a winner (20 models per sub-cluster, 204 scenarios), the chosen RSI models were in the market 39% of the time against 61% for all RSI winners, and only 6% in one round. See question 7 in section 5
 - [ ] **Commit** `mc_*` and `final_*` before Step 6. The commit time proves that the choice came first
 
 ### Step 6: Live run
@@ -242,7 +245,7 @@ All live results end on 2024-12-31.
 
 1. Every run is logged, also the bad ones.
 2. The Monte Carlo exercise uses the whole period, so no years are left over to check a later change. **All rules marked * must be final before Step 6.**
-3. Monte Carlo settings may be compared on IS and OOS. Once the live chunks have been run, any change of a setting is a new trial.
+3. Monte Carlo settings may be compared on OOS only. Once the live chunks have been run, any change of a setting is a new trial.
 4. ML exercises only: nothing from 2023-2024 is loaded into a plot, a test or a score before Step 11. Prices are cut at 2022-12-31 right after loading.
 5. If test R² is above 2% or net Sharpe above 3, look for lookahead before celebrating.
 6. **If something has to go** in the ML exercises, cut in this order: SHAP, Ridge, the rolling window, PBO. Never cut costs, purging, the trial log, the deflated Sharpe or the final test.
@@ -285,7 +288,7 @@ reports/      REPORT.md, trials.csv, trial_returns.csv, figures/, rolling/
 5. Phase 1 already tested 213,100 RSI and SMA models on this data. Is it enough to deflate by Phase 2's 21 trials and name Phase 1 as a limitation?
 6. Without "median OOS > 0", the win rule only adds sub-clusters that lost money on IS and on OOS (Step 1). Did you want that, or a different measure of the drop, for example an absolute gap: IS - OOS < 0.5?
 7. Ranking by drawdown prefers RSI models that are rarely in the market (Step 5). Should a final model also need a minimum time in the market, or should I rank by return divided by MDD95?
-8. Do you agree with my defaults (marked * in section 1)? Mainly: blocks of real bars instead of normal returns, no drift, at most 5 final models and one per sub-cluster.
+8. Do you agree with my defaults (marked * in section 1)? Mainly: scenarios from the OOS chunk only, blocks of real bars instead of normal returns, no drift, at most 5 final models and one per sub-cluster.
 
 ---
 
