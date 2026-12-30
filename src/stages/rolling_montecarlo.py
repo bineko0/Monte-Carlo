@@ -38,7 +38,8 @@ def run(cfg):
             for number, group in best.groupby("round"):
                 began = time.perf_counter()
                 tables.append(measure_round(group, number, prices, chunks, list(sweep[name]), batches, montecarlo, cost_rate))
-                print(f"  round {number}: {len(group)} models, {time.perf_counter() - began:.0f}s", flush=True)
+                print(f"  round {number}: {len(group)} models, best MDD95 {tables[-1]['mdd95'].min():.1%}, "
+                      f"Buy & Hold {tables[-1]['hold_mdd95'].iloc[0]:.1%}, {time.perf_counter() - began:.0f}s", flush=True)
 
             #5: Save the ranking of each round, lowest MDD95 first
             table = pd.concat(tables).sort_values(["round", "mdd95"])

@@ -189,12 +189,12 @@ A normal Python loop is far too slow here, so these functions are compiled with 
 - [x] No lookahead: changing any price after the OOS chunk changes nothing
 
 **Run** (stage `rolling_montecarlo`, saves `mc_<walk>.csv`)
-- [ ] Time one round first. Expected: 5 to 20 µs per model and scenario on 12 threads, so 20 to 95 minutes per pass for all rounds
+- [x] Time one round first. Expected: 5 to 20 µs per model and scenario on 12 threads, so 20 to 95 minutes per pass for all rounds
 - [ ] Pass 1: 2,000 scenarios for every winner → the 10 best of each winning sub-cluster
 - [ ] Pass 2: 100,000 new scenarios for these → the final MDD95. Work in batches of 500 scenarios: 100,000 at once don't fit in memory
-- [ ] Save time in the market and round trips next to each MDD95, and Buy & Hold's MDD95 on the same scenarios
+- [x] Save time in the market and round trips next to each MDD95, and Buy & Hold's MDD95 on the same scenarios
 - [ ] Precision: the largest error should fall from about 1 to 1.5 points with 2,000 scenarios to about 0.2 points with 100,000 (it shrinks with √N)
-- [ ] Check the price model on `sma_30m` round 3 (150 random winners, 400 scenarios): rank correlation between MDD95 and the number of trades. Expected: about +0.93 with normal returns, +0.95 with single shuffled bars, +0.8 with blocks. So on this round blocks help only a little. On `sma_30m` round 4 and `sma_1h` round 1 they help more: about +0.5 and +0.2
+- [x] Check the price model on `sma_30m` round 3 (150 random winners, 400 scenarios): rank correlation between MDD95 and the number of trades. Expected: about +0.93 with normal returns, +0.95 with single shuffled bars, +0.8 with blocks. So on this round blocks help only a little. On `sma_30m` round 4 and `sma_1h` round 1 they help more: about +0.5 and +0.2
 
 **Reference round: SMA on `30m`, round 4** (992 winners in 4 sub-clusters, scenarios from its OOS chunk, 2021-01-03 to 2021-07-30). The best model of each sub-cluster, with 100,000 scenarios:
 

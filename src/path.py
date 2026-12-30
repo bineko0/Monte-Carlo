@@ -10,6 +10,17 @@ def close_path(gap, bar, first = 100):
 
 
 @njit(cache=True)
+def close_after_warm_up(warm_up, gap, bar):
+    """Real warm-up close prices first, then close prices of the path"""
+    first = len(warm_up)
+    close = np.empty(first + len(gap))
+    close[:first] = warm_up                                                 # combine warm up into new price
+    for t in range(len(gap)):                                               # construct all new close prices
+        close[first + t] = close[first + t-1] * gap[t] * bar[t]
+    return close
+
+
+@njit(cache=True)
 def path_drawdown(signal, gap, bar, cost_rate):
     """Phase 1 engine on path: max dd of net equity, exit cost incl."""
     equity, peak, worst = 1.0, 1.0, 0.0
@@ -89,6 +100,8 @@ def rsi_signal(close, first, period, buy_below, sell_above, start):
 @njit(cache=True)
 def model_signal(model, close, first, start):
     """Signals of one model"""
+    if model[0] == 0:
+        return np.ones(len(close) - first, dtype=np.int8)
     if len(model) == 2:
         return sma_signal(close, first, model[0], model[1])
     return rsi_signal(close, first, model[0], model[1], model[2], start)

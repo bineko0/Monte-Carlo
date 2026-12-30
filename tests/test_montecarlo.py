@@ -8,7 +8,7 @@ from montecarlo import (last_signals, prepare_round, simulate, tail, best_per_su
                         measure_round, split_batches)
 from portfolio import run_on_chunk
 from scenarios import bar_returns, block_index
-from strategies import RSIStrategy, SMACrossover
+from strategies import RSIStrategy, SMACrossover, BuyAndHold
 
 
 def test_tail_matches_hand_example():
@@ -154,3 +154,16 @@ def test_measure_round_uses_the_oos_chunk_of_its_round():
     drawdowns = simulate_batches(SMA_MODELS, inputs, range(4), 2, 200, settings, 0.0015)
     assert result["mdd95"].tolist() == tail(drawdowns)[0].tolist()
     assert result["median_dd"].tolist() == np.median(drawdowns, axis=0).tolist()
+    hold = simulate_batches(np.array([[0, 0]]), inputs, range(4), 2, 200, settings, 0.0015)
+    assert (result["hold_mdd95"] == tail(hold)[0][0]).all()                 # Buy & Hold: the same number in every row
+
+
+@pytest.mark.parametrize("zeros", [[0, 0], [0, 0, 0]])
+def test_a_model_of_zeros_is_buy_and_hold(zeros):
+    prices = make_open_close()
+    start, end = prices.index[400], prices.index[-1]
+    warm_up = prices["Close"].to_numpy()[200:400]
+    gap, bar = bar_returns(prices, start, end)
+    fast = simulate(np.array([zeros]), np.array([0]), warm_up, gap, bar, np.arange(600)[None, :], 0.0015)
+    slow = run_on_chunk(BuyAndHold(), prices, start, end, 0.0015)["equity_net"]
+    assert fast[0, 0] == pytest.approx(-drawdown(slow).min(), abs=1e-12)

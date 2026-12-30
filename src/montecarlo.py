@@ -2,9 +2,10 @@
 import numpy as np
 from numba import njit, prange
 
-from path import model_signal, path_drawdown
+from activity import activity
+from path import close_after_warm_up, model_signal, path_drawdown
 from rolling import make_rounds
-from scenarios import bar_returns, block_index, remove_drift
+from scenarios import bar_returns, batch_index, remove_drift
 
 
 @njit(parallel=True, cache=True)
@@ -42,11 +43,8 @@ def simulate(models, start_signals, warm_up, gap, bar, index, cost_rate):       
     drawdowns = np.zeros((n_scenarios, len(models)))
 
     for s in prange(n_scenarios):                                      
-        path_gap, path_bar = gap[index[s]], bar[index[s]]                       # gap[scenario 499], bar[scenario ] 
-        close = np.empty(first + n_bars)
-        close[:first] = warm_up                                                 # combine warm up into new price
-        for t in range(n_bars):                                                 # construct all new prices
-            close[first + t] = close[first + t - 1] * path_gap[t] * path_bar[t]
+        path_gap, path_bar = gap[index[s]], bar[index[s]]                       # gap[scenario 499], bar[scenario 499] 
+        close = close_after_warm_up(warm_up, path_gap, path_bar)                # 500 real closes + 10,000 new ones
 
         for m in range(len(models)):                                            # for that scenario, run each model
             signal = model_signal(models[m], close, first, start_signals[m])
@@ -67,8 +65,7 @@ def simulate_batches(models, inputs, batches, number, n_bars, montecarlo, cost_r
     n_history = len(inputs[2])                                                  # length of each scenario = 10,000
     parts = []
     for batch in batches:                                                       # batches = range(4)
-        rng = np.random.default_rng([montecarlo["seed"], number, batch])
-        index = block_index(rng, n_history, n_bars, montecarlo["batch_size"], montecarlo["mean_block"])     # index = table 500 scenarios x 10,000 prices
+        index = batch_index(montecarlo, number, batch, n_history, n_bars)       # table 500 scenarios x 10,000 bars
         parts.append(simulate(models, *inputs, index, cost_rate))
     return np.concatenate(parts)
 
@@ -91,14 +88,24 @@ def tail(drawdowns, level = 0.95):
 
 
 def measure_round(table, number, prices, chunks, ranges, batches, montecarlo, cost_rate):
-    """Add median_dd, mdd95, worst5 to the models of one round"""
+    """Add risk, Buy & Hold's MDD95 and trading activity to the models of one round"""
     round_ = make_rounds(len(chunks))[number - 1]                               # {"round": 4, "is": 4, "oos": 5, "live": 6}
     start, end = chunks[round_["oos"] - 1]
     models = table[ranges].to_numpy()                                           # [[13, 157], [21, 163], ...]
+    models = np.vstack([models, np.zeros_like(models[:1])])                     # + last row [0, 0] = Buy & Hold
     inputs = prepare_round(models, prices, start, end, montecarlo["warm_up"])
-    drawdowns = simulate_batches(models, inputs, batches, number, len(inputs[2]), montecarlo, cost_rate)
+    n_bars = len(inputs[2])                                                     # 10,000
+
+    drawdowns = simulate_batches(models, inputs, batches, number, n_bars, montecarlo, cost_rate)
+    median_dd = np.median(drawdowns, axis=0)
     mdd95, worst5 = tail(drawdowns)
-    return table.assign(median_dd=np.median(drawdowns, axis=0), mdd95=mdd95, worst5=worst5)
+    index = batch_index(montecarlo, number, batches[0], n_bars, n_bars)         # 500 scenarios are enough for an average
+    invested, trips = activity(models, *inputs, index)
+
+    return table.assign(median_dd=median_dd[:-1], mdd95=mdd95[:-1], worst5=worst5[:-1],         # [:-1] = without Buy & Hold
+                        hold_mdd95=mdd95[-1],                                                   # same for the whole round
+                        time_invested=invested.mean(axis=0)[:-1],
+                        round_trips=trips.mean(axis=0)[:-1])
 
 
 def best_per_sub(table, n_best):

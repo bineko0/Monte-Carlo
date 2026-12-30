@@ -30,3 +30,15 @@ def block_index(rng, n_history, n_bars, n_scenarios, mean_block):
     jump[:,0] = True
     target = rng.integers(n_history, size=shape)                            # jump to what cell
     return follow_blocks(jump, target, n_history)
+
+
+def batch_index(montecarlo, number, batch, n_history, n_bars):              # number = which round, batch = which batch, n_history = 10,000, n_bars = 10,000
+    """The scenarios of one batch of one round: same numbers in, same scenarios out"""
+    rng = np.random.default_rng([montecarlo["seed"], number, batch])
+    return block_index(rng, n_history, n_bars, montecarlo["batch_size"], montecarlo["mean_block"])
+
+# output = 500 x 10,000
+# scenario  0 [[9106 9107 9108 9109 9110 9111 ...]
+# scenario  1  [4452 4453 4454 4455 4456 4457 ...]
+#              [2778 2779 2780 2781 2782 2783 ...]
+# scenario 500  ...
