@@ -1,4 +1,5 @@
 """Stage: describe the trades of every winner model on OOS chunk"""
+
 import time
 from functools import partial
 

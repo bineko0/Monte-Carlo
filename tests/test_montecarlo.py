@@ -8,7 +8,7 @@ from metrics import drawdown
 from strategies import RSIStrategy, SMACrossover
 from test_strategies import make_random_price
 from montecarlo import (last_signals, path_drawdown, prepare_round, rsi_signal, simulate,
-                        sma_signal, tail)
+                        sma_signal, tail, best_per_sub, simulate_batches)
 from portfolio import close_out, run_on_chunk
 from scenarios import bar_returns, block_index
 
@@ -197,3 +197,22 @@ def test_simulate_uses_the_start_signals():
     bar = np.array([1, 1.1, 0.8, 1 / 0.88])
     drawdowns = simulate(models, np.array([1, 0]), warm_up, np.ones(4), bar, np.arange(4)[None, :], 0.0)
     assert drawdowns[0].tolist() == pytest.approx([0.20, 0])                # already long: -20%, flat: nothing
+
+
+MONTECARLO = {"seed": 0, "batch_size": 5, "mean_block": 50}
+
+
+def test_batches_are_reproducible_and_all_different():
+    prices = make_open_close()
+    inputs = prepare_round(SMA_MODELS, prices, prices.index[400], prices.index[-1], 200)
+    run = lambda batches: simulate_batches(SMA_MODELS, inputs, batches, 4, 600, MONTECARLO, 0.0015)
+    both = run(range(2))
+    assert both.shape == (10, 3)                                            # 2 batches x 5 scenarios, 3 models
+    assert (both == np.concatenate([run([0]), run([1])])).all()             # a batch does not depend on the others
+    assert (run([0]) != run([1])).any()                                     # new batch, new scenarios
+
+
+def test_best_per_sub_matches_hand_example():
+    table = pd.DataFrame({"round": [1, 1, 1, 1, 2], "parent": [0, 0, 0, 2, 0], "sub": [0, 0, 0, 0, 0],
+                          "mdd95": [0.50, 0.40, 0.45, 0.60, 0.70]})
+    assert best_per_sub(table, 2)["mdd95"].tolist() == [0.40, 0.45, 0.60, 0.70]     # 0.50 is only third in its sub

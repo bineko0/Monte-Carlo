@@ -2,7 +2,7 @@
 import numpy as np
 from numba import njit, prange
 
-from scenarios import bar_returns, remove_drift
+from scenarios import bar_returns, block_index, remove_drift
 
 
 @njit(cache=True)
@@ -83,16 +83,6 @@ def rsi_signal(close, first, period, buy_below, sell_above, start):
     return signal
 
 
-def tail(drawdowns, level = 0.95):
-    """For each model: MDD95 and average of worst 5% through all scenarios"""
-    drawdowns = np.asanyarray(drawdowns)
-    if drawdowns.min() < 0:
-        raise ValueError("Drawdowns must be losses above 0, e.g. 0.20 for a fall of 20%")
-    n_worst = max(1, round(len(drawdowns) * (1 - level)))                       # 2000 scenarios => return 100 scenarios as 5% worst
-    worst = np.sort(drawdowns, axis = 0)[-n_worst:]                             # sort ascending => take last = largest
-    return np.quantile(drawdowns, level, axis=0), worst.mean(axis=0)            # boundary for 5% worsts, avg of 5% worsts
-
-
 @njit(cache=True)
 def model_signal(model, close, first, start):
     """Signals of one model"""
@@ -146,3 +136,45 @@ def simulate(models, start_signals, warm_up, gap, bar, index, cost_rate):       
     # scenario 2    [ 0.360   0.356   0.357   0.430 ]
     #             ...
     # scenario 499  [  ...     ...     ...     ...  ]]
+
+
+def simulate_batches(models, inputs, batches, number, n_bars, montecarlo, cost_rate):                       # input = (start_signals, warm_up, gap, bar)
+    """Drawdowns of all batches of one round, stacked: one row per scenario, one column per model"""
+    n_history = len(inputs[2])                                                  # length of each scenario = 10,000
+    parts = []
+    for batch in batches:                                                       # batches = range(4)
+        rng = np.random.default_rng([montecarlo["seed"], number, batch])
+        index = block_index(rng, n_history, n_bars, montecarlo["batch_size"], montecarlo["mean_block"])     # index = table 500 scenarios x 10,000 prices
+        parts.append(simulate(models, *inputs, index, cost_rate))
+    return np.concatenate(parts)
+
+    #                 13/157  21/163  10/173  10/158
+    # scenario 0     [[ 0.249   0.248   0.259   0.320 ]
+    # scenario 1      [ 0.308   0.336   0.311   0.283 ]
+    # scenario 2      [ 0.360   0.356   0.357   0.430 ]
+    # ...
+    # scenario 1999   [ 0.386   0.402   0.443   0.375 ]]
+
+
+def tail(drawdowns, level = 0.95):
+    """For each model: MDD95 and average of worst 5% through all scenarios"""
+    drawdowns = np.asanyarray(drawdowns)
+    if drawdowns.min() < 0:
+        raise ValueError("Drawdowns must be losses above 0, e.g. 0.20 for a fall of 20%")
+    n_worst = max(1, round(len(drawdowns) * (1 - level)))                       # 2000 scenarios => return 100 scenarios as 5% worst
+    worst = np.sort(drawdowns, axis = 0)[-n_worst:]                             # sort ascending => take last = largest
+    return np.quantile(drawdowns, level, axis=0), worst.mean(axis=0)            # boundary for 5% worsts, avg of 5% worsts
+
+
+def best_per_sub(table, n_best):
+    """Best n_best (10) models with lowest MDD95 of each sub-cluster of each round"""
+    ranked = table.sort_values("mdd95", kind="stable")
+    return ranked.groupby(["round", "parent", "sub"]).head(n_best)
+
+    #     fast  slow  round  parent  sub  mdd95  worst5
+    # 0     13   157      4       2    0  0.470   0.512
+    # 1     21   163      4       2    1  0.475   0.517
+    # 2     10   173      4       2    0  0.502   0.549
+    # 3     10   158      4       2    1  0.508   0.554
+    # 4     15   150      4       2    0  0.490   0.530
+    # 5     30   180      4       2    1  0.530   0.580

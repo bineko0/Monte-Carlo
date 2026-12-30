@@ -1,4 +1,5 @@
 """Stage: example of chart of 20 scenarios of one round next to the real path"""
+
 import matplotlib.pyplot as plt
 import numpy as np
 

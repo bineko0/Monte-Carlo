@@ -41,3 +41,8 @@ montecarlo:
   seed: 0                     # scenarios come from default_rng([seed, round, batch])
   mean_block: 500             # average length of a block of real bars
   example: [30m, 4]           # timeframe and round of the scenario chart
+  warm_up: 500                # real bars before each scenario, so the indicators are ready
+  batch_size: 500             # scenarios in memory at the same time
+  n_first: 2000               # pass 1: scenarios for every winner
+  n_best: 10                  # models of each sub-cluster that go to pass 2
+  n_final: 100000             # pass 2: new scenarios for these
