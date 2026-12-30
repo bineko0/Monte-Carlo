@@ -52,3 +52,42 @@ These functions (`path.py`) work on one model in one scenario, and use `numba` f
 Then `tail` summarizes all scenarios of each model:
 - MDD95: in 95 of 100 scenarios, the max drawdown is smaller than this.
 - The average max drawdown of the 5% worst scenarios.
+
+# Day 3: Finish Monte Carlo
+
+Passes 1 and 2, the final models and the time check ran on `1h` only (round 1, the only `1h` round with winners). `15m` and `30m` are still to run.
+
+**Briefly**: finish code for Monte Carlo, leave full run at home.
+
+**1. Monte Carlo** (`montecarlo.py`)
+- Pass 1: 2,000 scenarios for every winner. Keep the 10 best models of each winning sub-cluster.
+- Pass 2: 100,000 new scenarios for these models. This gives the final MDD95.
+- Add Buy & Hold on the same scenarios, to compare.
+- Add time in the market and round trips of each model (`activity.py`).
+
+**2. Final models** (`final_models.py`)
+- Rank by MDD95, lowest first. Pick at most 5 models per round, one per sub-cluster, with equal weights.
+- MDD95 of the 5 models: SMA 55-58%, RSI 78-85%, Buy & Hold 87%.
+
+**3. Time check** (`rolling_time_check.py`)
+- Question: is MDD95 low only because the model is rarely in the market?
+- SMA: correlation -0.31. Final models are in the market 50% of the time, the same as all winners. So no.
+- RSI: correlation +0.43. Final models are in the market 64% of the time, all winners 81%. So partly yes.
+
+**4. Live** (`live.py`, `trials.py`)
+- Trade the final models on each live chunk. Stay in cash if a round has no winner.
+- Log every run: settings, net Sharpe and daily returns.
+- Plot live equity and drawdown against Buy & Hold.
+- The code is finished, but the live run is not done yet.
+
+**5. Clean up**
+- Remove the sweep, clustering, IS and OOS stages. They stay in Phase 1.
+
+**Next: Machine Learning** (after the full Monte Carlo run)
+
+Question: can indicators forecast the return of the next 24 hours, after costs?
+- Prepare the data: 13 features, the 24h return label, and time splits without lookahead.
+- Exercise 1: OLS, Ridge and LASSO.
+- Exercise 2: Random Forest, and check overfitting.
+- Exercise 3: compare all models, and correct the best Sharpe for the number of trials.
+- Final test on 2023-2024, only once. Then write the report.
