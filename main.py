@@ -3,9 +3,9 @@
     python main.py rolling_judge            # return winning subcluster
     python main.py rolling_trades           # return stats for each model in winning subclusters
     python main.py rolling_scenarios        # plot example of a scenario
-    python main.py rolling_first_pass       # run 139,605 models through 2000 scenario, then select top 10 for each subcluster
+    python main.py rolling_first_pass       # run 139,605 models through 2000 scenario
     python main.py rolling_montecarlo       # run 2360 models through 100,000 scenario
-    python main.py rolling_final            # pick top 5 models
+    python main.py rolling_final            # pick top 5 models per round
     python main.py rolling_time_check       # check 5 final models against its investment time
 
     python main.py rolling_live

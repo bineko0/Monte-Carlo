@@ -65,7 +65,7 @@ def run_parallel(job, models, n_jobs):                              # 18 graders
 
 
 def summarize_trades(table):
-    """One row for one chunk: medians over its winners"""
+    """One row per walk-forward: medians over its winners"""
     enough = table[table["n_trades"] >= MIN_TRADES]
     return {
         "models": len(table),
