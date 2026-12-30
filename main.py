@@ -9,6 +9,8 @@
     python main.py rolling_scenarios
     python main.py rolling_first_pass
     python main.py rolling_montecarlo
+    python main.py rolling_final
+    python main.py rolling_time_check
 
     python main.py rolling_live
     python main.py rolling_live_plot
@@ -23,8 +25,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent/"src"))      # put src/ f
 
 from config import load_config
 from stages import (rolling_sweep, rolling_is, rolling_oos, rolling_judge, rolling_trades,
-                    rolling_scenarios, rolling_first_pass, rolling_montecarlo,
-                    rolling_live, rolling_live_plot)
+                    rolling_scenarios, rolling_first_pass, rolling_montecarlo, rolling_final,
+                    rolling_time_check, rolling_live, rolling_live_plot)
 
 STAGES = {
     "rolling_sweep": rolling_sweep.run,
@@ -34,6 +36,8 @@ STAGES = {
     "rolling_trades": rolling_trades.run,
     "rolling_scenarios": rolling_scenarios.run,
     "rolling_montecarlo": rolling_montecarlo.run,
+    "rolling_final": rolling_final.run,
+    "rolling_time_check": rolling_time_check.run,
     "rolling_first_pass": rolling_first_pass.run,
     "rolling_live": rolling_live.run,
     "rolling_live_plot": rolling_live_plot.run,

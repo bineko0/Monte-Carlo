@@ -46,3 +46,4 @@ montecarlo:
   n_first: 2000               # pass 1: scenarios for every winner
   n_best: 10                  # models of each sub-cluster that go to pass 2
   n_final: 100000             # pass 2: new scenarios for these
+  max_final: 5                # final models per round: at most this many, one per sub-cluster
