@@ -1,4 +1,5 @@
 """Stage: describe the trades of every winner model on OOS chunk"""
+
 import time
 from functools import partial
 
@@ -10,8 +11,7 @@ from out_of_sample import keep_winners
 from rolling import make_chunks
 from save import load_members, load_rolling_rows, save_members, save_rolling_rows
 from strategies import STRATEGIES
-from sweep import run_parallel
-from trade_stats import describe_model, oos_items, summarize_trades
+from trade_stats import describe_model, oos_items, run_parallel, summarize_trades
 
 
 def run(cfg):

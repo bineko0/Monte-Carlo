@@ -1,5 +1,7 @@
 """List all trades of each model and describe how their net returns are distributed"""
 
+from concurrent.futures import ProcessPoolExecutor
+
 import pandas as pd
 from scipy.stats import kurtosis, skew
 
@@ -46,8 +48,24 @@ def describe_model(item, prices, cost_rate):
     return describe(trade_returns(strategy, prices.loc[:end], start, end, cost_rate))
 
 
+def run_parallel(job, models, n_jobs):                              # 18 graders for 14 751 papers
+    """job(model) for every model, on n_jobs processes; results in the same order as models
+
+    Two Windows rules:
+    - Windows starts each process as a fresh Python that imports main.py again, so the pool
+      must only start from code under `if __name__ == "__main__":`
+    - job must be a function defined at the top of a module (like describe_model, or a partial of it).
+      A lambda or a function defined inside another function can't be sent to another process"""
+    
+    if n_jobs == 1:                                                 # 1 grader => run 1 core
+        return [job(model) for model in models]                     
+    chunksize = max(1, len(models) // (n_jobs*4))                   # stack of 204 papers => 72 stacks. once a grade finish, pick new stack
+    with ProcessPoolExecutor(max_workers=n_jobs) as pool:           # pool = set of 18 graders
+        return list(pool.map(job, models, chunksize=chunksize))     # wait then combine to original list
+
+
 def summarize_trades(table):
-    """One row for one chunk: medians over its winners"""
+    """One row per walk-forward: medians over its winners"""
     enough = table[table["n_trades"] >= MIN_TRADES]
     return {
         "models": len(table),

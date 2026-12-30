@@ -79,16 +79,19 @@ IS and OOS choose the winners. Only OOS is the source of the scenarios. The live
 ### Step 0: Reuse Phase 1
 
 **Code**, from `../Backtest`, branch `Finish-Rolling-Update`:
-- [x] Copy with their tests: `config`, `strategies`, `sweep`, `rolling`, `clustering`, `in_sample`, `out_of_sample`, `portfolio`, `live`, `compare`, `save`, `plotting/` (`style`, `equity`, `live`), `stages/` (`rolling_sweep`, `rolling_is`, `rolling_oos`, `rolling_live`, `rolling_live_plot`), `main.py`. Not `pairs.py` and `rolling_pairs.py`: Steps 3-5 replace them. Remove the stages that aren't copied from `main.py`
+- [x] Copy with their tests: `config`, `strategies`, `rolling`, `out_of_sample`, `portfolio`, `live`, `compare`, `save`, `plotting/` (`style`, `equity`, `live`), `stages/` (`rolling_live`, `rolling_live_plot`), `main.py`. Not `pairs.py` and `rolling_pairs.py`: Steps 3-5 replace them. Remove the stages that aren't copied from `main.py`
 - [x] Take `setting.yaml` from `../Backtest` (`chunk_size` 10000, `min_round_trips` 4 on `1h`). The saved tables were made with these values
 
 **Data**
 - [x] Copy the `30m` and `1h` price files into `data/`
-- [x] From `../Backtest/reports/rolling/`, copy `is_clusters_*`, `oos_clusters_*` and `members/` into `reports/rolling/`. Add `reports/rolling/members/` to `.gitignore`. The sweep tables (307 MB) stay in Backtest: only a rerun of IS or OOS needs them
+- [x] From `../Backtest/reports/rolling/`, copy `oos_clusters_*` and `members/oos_*` into `reports/rolling/`. Add `reports/rolling/members/` to `.gitignore`. The sweep tables (307 MB) and the IS tables stay in Backtest: only a rerun of IS or OOS needs them
 
 **Only the rolling update**
 - [x] `setting.yaml` keeps only what the rolling stages read: `data`, `plot`, `costs`, `sweep`, `rolling`. The train/test split and the fixed SMA and RSI of Phase 1's single backtest are gone
-- [x] `shap` and `ta` removed from `requirements.txt`, because only the ML exercises need them. `scikit-learn` stays for k-means
+- [x] `shap` and `ta` removed from `requirements.txt`, because only the ML exercises need them. `scikit-learn` stays: the ML exercises need it
+
+**Cleanup**
+- [x] The sweep, IS and OOS stages are not rerun here, so they are removed with their code: `sweep`, `clustering`, `in_sample`, `rolling_sweep`, `rolling_is`, `rolling_oos`. They stay in `../Backtest`. `run_parallel` is now in `trade_stats.py`
 
 **Finish**
 - [x] `numba` in `requirements.txt` (it compiles the scenario loop), and installed
@@ -171,7 +174,7 @@ One scenario = 10,000 bars glued together from random blocks of the round's OOS 
 - [x] **Known answer:** simulate normal returns with no drift, std σ = 0.5% per bar, T = 10,000 bars. The average drawdown of the log price must be about 1.24 × σ√T. Theory gives √(π/2) = 1.2533 for a price that moves continuously; bars miss the exact top and bottom
 - [x] Chart: 20 scenarios next to the real path of the same OOS chunk
 
-### Step 4: Worst-case drawdown of every winner (`montecarlo.py`)
+### Step 4: Worst-case drawdown of every winner (`path.py`, `montecarlo.py`)
 
 A normal Python loop is far too slow here, so these functions are compiled with `numba`.
 
@@ -185,16 +188,16 @@ A normal Python loop is far too slow here, so these functions are compiled with 
 **Tests**
 - [x] **The most important one:** on the real OOS chunk, `path_drawdown` equals `drawdown(equity_net).min()` of Phase 1's `run_on_chunk`, up to 1e-9, for 60 random winners per walk-forward. One known exception: when the two averages are equal, rounding decides the signal (SMA 6/80 on `15m`, 2019-01-23 12:45)
 - [x] Equity 1, 1.1, 0.88, 1.0 → max drawdown 0.88 / 1.1 - 1 = -20%
-- [ ] `tail` of 1, 2, ..., 100 → 95.05 and 98
-- [ ] No lookahead: changing any price after the OOS chunk changes nothing
+- [x] `tail` of 1, 2, ..., 100 → 95.05 and 98
+- [x] No lookahead: changing any price after the OOS chunk changes nothing
 
 **Run** (stage `rolling_montecarlo`, saves `mc_<walk>.csv`)
-- [ ] Time one round first. Expected: 5 to 20 µs per model and scenario on 12 threads, so 20 to 95 minutes per pass for all rounds
+- [x] Time one round first. Expected: 5 to 20 µs per model and scenario on 12 threads, so 20 to 95 minutes per pass for all rounds
 - [ ] Pass 1: 2,000 scenarios for every winner → the 10 best of each winning sub-cluster
 - [ ] Pass 2: 100,000 new scenarios for these → the final MDD95. Work in batches of 500 scenarios: 100,000 at once don't fit in memory
-- [ ] Save time in the market and round trips next to each MDD95, and Buy & Hold's MDD95 on the same scenarios
+- [x] Save time in the market and round trips next to each MDD95, and Buy & Hold's MDD95 on the same scenarios
 - [ ] Precision: the largest error should fall from about 1 to 1.5 points with 2,000 scenarios to about 0.2 points with 100,000 (it shrinks with √N)
-- [ ] Check the price model on `sma_30m` round 3 (150 random winners, 400 scenarios): rank correlation between MDD95 and the number of trades. Expected: about +0.93 with normal returns, +0.95 with single shuffled bars, +0.8 with blocks. So on this round blocks help only a little. On `sma_30m` round 4 and `sma_1h` round 1 they help more: about +0.5 and +0.2
+- [x] Check the price model on `sma_30m` round 3 (150 random winners, 400 scenarios): rank correlation between MDD95 and the number of trades. Expected: about +0.93 with normal returns, +0.95 with single shuffled bars, +0.8 with blocks. So on this round blocks help only a little. On `sma_30m` round 4 and `sma_1h` round 1 they help more: about +0.5 and +0.2
 
 **Reference round: SMA on `30m`, round 4** (992 winners in 4 sub-clusters, scenarios from its OOS chunk, 2021-01-03 to 2021-07-30). The best model of each sub-cluster, with 100,000 scenarios:
 
@@ -210,16 +213,16 @@ Read it like this: in 95 of 100 scenarios, SMA 13/157 falls less than 47.1% from
 
 ### Step 5: Ranking and final models (`final_models.py`)
 
-- [ ] `pick_final(ranked, n_final)`: go down the ranking, lowest MDD95 first. Skip a model if its sub-cluster already has one. Stop at 5. Weight = 1 / number of final models
-- [ ] Test: ranking A1 40%, A2 41%, B1 43%, A3 44%, C1 47% (the letter is the sub-cluster) with `n_final` 2 → A1 and B1
-- [ ] Stage `rolling_final` saves `final_<walk>.csv`: parameters, sub-cluster, MDD95, average of the worst 5%, time in the market, round trips, weight
-- [ ] **Check what the ranking rewards.** A model that is rarely in the market has a small drawdown without being good. Rank correlation between MDD95 and time in the market, expected: on average about 0 for SMA (every model is in the market about half the time) and about +0.7 for RSI. In a quick test on all 29 rounds with a winner (20 models per sub-cluster, 204 scenarios), the chosen RSI models were in the market 39% of the time against 61% for all RSI winners, and only 6% in one round. See question 7 in section 5
-- [ ] **Commit** `mc_*` and `final_*` before Step 6. The commit time proves that the choice came first
+- [x] `pick_final(ranked, n_final)`: go down the ranking, lowest MDD95 first. Skip a model if its sub-cluster already has one. Stop at 5. Weight = 1 / number of final models
+- [x] Test: ranking A1 40%, A2 41%, B1 43%, A3 44%, C1 47% (the letter is the sub-cluster) with `n_final` 2 → A1 and B1
+- [x] Stage `rolling_final` saves `final_<walk>.csv`: parameters, sub-cluster, MDD95, average of the worst 5%, time in the market, round trips, weight
+- [x] **Check what the ranking rewards.** A model that is rarely in the market has a small drawdown without being good. Rank correlation between MDD95 and time in the market, expected: on average about 0 for SMA (every model is in the market about half the time) and about +0.7 for RSI. In a quick test on all 29 rounds with a winner (20 models per sub-cluster, 204 scenarios), the chosen RSI models were in the market 39% of the time against 61% for all RSI winners, and only 6% in one round. See question 7 in section 5
+- [x] **Commit** `mc_*` and `final_*` before Step 6. The commit time proves that the choice came first
 
 ### Step 6: Live run
 
-- [ ] `trials.py`: `log_trial` adds one row to `reports/trials.csv` (id, time, model, settings, window, position rule, net Sharpe, note) and saves the daily net returns to `reports/trial_returns.csv`. Step 10 needs those returns
-- [ ] Stage `rolling_live` reads `final_` instead of `portfolio_`. The rest of Phase 1's code stays: `live_round`, `join_live`, `compare_rows`
+- [x] `trials.py`: `log_trial` adds one row to `reports/trials.csv` (id, time, model, settings, window, position rule, net Sharpe, note) and saves the daily net returns to `reports/trial_returns.csv`. Step 10 needs those returns
+- [x] Stage `rolling_live` reads `final_` instead of `portfolio_`. The rest of Phase 1's code stays: `live_round`, `join_live`, `compare_rows`
 - [ ] **Run once.** Log 6 trials
 - [ ] Charts: live equity and drawdown of each walk-forward against Buy & Hold
 - [ ] Fill in the table (net of costs, daily drawdown, same dates for all three):
@@ -235,8 +238,8 @@ Read it like this: in 95 of 100 scenarios, SMA 13/157 falls less than 47.1% from
 
 All live results end on 2024-12-31.
 
-- [ ] **Were the scenarios realistic?** Count how often a final model's live drawdown (on every bar) is worse than its MDD95. About 5% is right; much more means the scenarios are too mild. Models of one round share one market, so this is at most 29 independent cases
-- [ ] **Does the ranking work?** Rank correlation between MDD95 and the real live drawdown, over all winners of a round. The live `max_dd_net` of every model is in the sweep tables of `../Backtest`. Only look at it after the live run
+- [ ] **Were the scenarios realistic?** After the live run: count how often a final model's live drawdown (on every bar) is worse than its MDD95. About 5% is right. Models of one round share one market, so only the best model of each round counts: at most 29 independent cases. **Limit, fixed before the live run: 5 or more failing rounds of 29 means the scenarios are too mild** (1.4% chance if 5% is true)
+- **Skipped: does the ranking work?** The rank correlation between MDD95 and the real live drawdown, over all winners of a round, is not computed. Name it as a limitation in the notebook and the report
 - [ ] `03_monte_carlo.ipynb`: idea, method, trade distributions, scenarios, ranking, live result, what failed
 
 ---
@@ -255,9 +258,9 @@ All live results end on 2024-12-31.
 ```
 main.py, setting.yaml     run the rolling stages (Phase 1, Step 0)
 src/          data_loader, costs, engine, metrics (Phase 1, already here)
-              config, strategies, sweep, rolling, clustering, in_sample, out_of_sample,
+              config, strategies, rolling, out_of_sample,
               portfolio, live, compare, save, plotting/, stages/ (Phase 1, Step 0)
-              trade_stats, scenarios, montecarlo, final_models, trials (new, Steps 2-6)
+              trade_stats, scenarios, path, montecarlo, final_models, trials (new, Steps 2-6)
               features, validation, models, overfitting (new, Steps 7-10)
 tests/        one file per module
 notebooks/    00_statistics, 01_regression_alpha, 02_random_forest, 03_monte_carlo

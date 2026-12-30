@@ -56,3 +56,14 @@ def live_round(rows, round_, chunks, prices, model_class, params, cost_rate):
     # part = table (barly) of result of whole portfolio
     # one row in4 = {"round": 1, "live_start": 2020-07-19, "live_end": 2020-10-26,
     #               "n_models": 2, "oos_sharpe": -4.22, "live_sharpe": -1.27, "round_trips": 3}
+
+
+def live_walk(final, rounds, chunks, prices, model_class, params, cost_rate):
+    """Every round of one walk-forward: the joined live result, and one row per round"""
+    parts, rows = [], []
+    for round_ in rounds:
+        models = final[final["round"] == round_["round"]]
+        part, row = live_round(models, round_, chunks, prices, model_class, params, cost_rate)
+        parts.append(part)
+        rows.append(row)
+    return join_live(parts), rows
