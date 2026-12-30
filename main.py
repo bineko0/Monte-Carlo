@@ -4,13 +4,13 @@
     python main.py rolling_is
     python main.py rolling_oos
 
-    python main.py rolling_judge
-    python main.py rolling_trades
-    python main.py rolling_scenarios
-    python main.py rolling_first_pass
-    python main.py rolling_montecarlo
-    python main.py rolling_final
-    python main.py rolling_time_check
+    python main.py rolling_judge            # return winning subcluster
+    python main.py rolling_trades           # return stats for each model in winning subclusters
+    python main.py rolling_scenarios        # plot example of a scenario
+    python main.py rolling_first_pass       # run 139,605 models through 2000 scenario, then select top 10 for each subcluster
+    python main.py rolling_montecarlo       # run 2360 models through 100,000 scenario
+    python main.py rolling_final            # pick top 5 models
+    python main.py rolling_time_check       # check 5 final models against its investment time
 
     python main.py rolling_live
     python main.py rolling_live_plot

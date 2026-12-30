@@ -213,8 +213,8 @@ Read it like this: in 95 of 100 scenarios, SMA 13/157 falls less than 47.1% from
 - [x] `pick_final(ranked, n_final)`: go down the ranking, lowest MDD95 first. Skip a model if its sub-cluster already has one. Stop at 5. Weight = 1 / number of final models
 - [x] Test: ranking A1 40%, A2 41%, B1 43%, A3 44%, C1 47% (the letter is the sub-cluster) with `n_final` 2 → A1 and B1
 - [x] Stage `rolling_final` saves `final_<walk>.csv`: parameters, sub-cluster, MDD95, average of the worst 5%, time in the market, round trips, weight
-- [ ] **Check what the ranking rewards.** A model that is rarely in the market has a small drawdown without being good. Rank correlation between MDD95 and time in the market, expected: on average about 0 for SMA (every model is in the market about half the time) and about +0.7 for RSI. In a quick test on all 29 rounds with a winner (20 models per sub-cluster, 204 scenarios), the chosen RSI models were in the market 39% of the time against 61% for all RSI winners, and only 6% in one round. See question 7 in section 5
-- [ ] **Commit** `mc_*` and `final_*` before Step 6. The commit time proves that the choice came first
+- [x] **Check what the ranking rewards.** A model that is rarely in the market has a small drawdown without being good. Rank correlation between MDD95 and time in the market, expected: on average about 0 for SMA (every model is in the market about half the time) and about +0.7 for RSI. In a quick test on all 29 rounds with a winner (20 models per sub-cluster, 204 scenarios), the chosen RSI models were in the market 39% of the time against 61% for all RSI winners, and only 6% in one round. See question 7 in section 5
+- [x] **Commit** `mc_*` and `final_*` before Step 6. The commit time proves that the choice came first
 
 ### Step 6: Live run
 
