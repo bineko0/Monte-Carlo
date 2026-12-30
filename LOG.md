@@ -45,7 +45,7 @@ Neighbouring 24h labels share 95 of their 96 steps, so the normal SE is far too 
 
 **4. Monte Carlo** (`montecarlo.py`, ongoing)
 
-These functions work on one model in one scenario, and use `numba` for speed:
+These functions (`path.py`) work on one model in one scenario, and use `numba` for speed:
 - `sma_signal`, `rsi_signal`: recalculate the model's signals.
 - `path_drawdown`: calculate its max drawdown, net of costs.
 

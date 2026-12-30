@@ -4,11 +4,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from data_loader import load_prices
+from path import close_path
 from plotting.scenarios import plot_scenarios
 from plotting.style import apply_style
 from rolling import make_chunks, make_rounds
 from save import REPORTS_DIR, finish_figure
-from scenarios import bar_returns, block_index, close_path, remove_drift
+from scenarios import bar_returns, block_index, remove_drift
 
 N_PATHS = 20                                                            # more lines hide each other
 

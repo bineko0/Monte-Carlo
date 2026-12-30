@@ -2,32 +2,16 @@
 
 import time
 
-import numpy as np
 import pandas as pd
 from numba import set_num_threads
 
 from costs import CostModel
 from data_loader import load_prices
-from montecarlo import best_per_sub, prepare_round, simulate_batches, tail
 from out_of_sample import keep_winners
-from rolling import make_chunks, make_rounds
+from montecarlo import best_per_sub, measure_round, split_batches
+from rolling import make_chunks
 from save import load_members, load_rolling_rows, save_members
 from strategies import STRATEGIES
-
-
-def first_round(winners, number, prices, chunks, ranges, montecarlo, cost_rate):
-    """Add median_dd, mdd95, worst5 to all winners of one round"""
-    round_ = make_chunks(len(chunks))[number-1]                                 # {"round": 4, "is": 4, "oos": 5, "live": 6}
-    start, end = chunks[round_["oos"]-1]
-    models = winners[ranges].to_numpy()                                         # [[13, 157], [21, 163], ...]
-    
-    inputs = prepare_round(models, prices, start, end, montecarlo["warm_up"])  
-    batches = range(montecarlo["n_first"] // montecarlo["batch_size"])          # pass 1: 2000 with batch size 500
-    drawdowns = simulate_batches(models, inputs, batches, number, len(inputs[2], montecarlo, cost_rate))
-    mdd95, worst5 = tail(drawdowns)
-    return winners.assign(median_dd=np.median(drawdowns, axis = 0),
-                          mdd95=mdd95,
-                          worst5=worst5)
 
 
 def run(cfg):
@@ -37,6 +21,7 @@ def run(cfg):
     start, end = rolling["period"]
     cost_rate = CostModel(**cfg["costs"]).rate
     set_num_threads(sweep["n_jobs"])
+    batches, _ = split_batches(montecarlo)                          # only care about pass 1
 
     #2: For each data_frequency and strategy
     for data_frequency in rolling["data_frequency"]:
@@ -51,7 +36,7 @@ def run(cfg):
             tables = []
             for number, group in winners.groupby("round"):
                 began = time.perf_counter()
-                tables.append(first_round(group, number, prices, chunks, list(sweep[name]), montecarlo, cost_rate))
+                tables.append(measure_round(group, number, prices, chunks, list(sweep[name]), batches, montecarlo, cost_rate))
                 print(f"  round {number}: {len(group)} models, {time.perf_counter() - began:.0f}s", flush=True)
 
             #4: Save every winner, print how many go to pass 2

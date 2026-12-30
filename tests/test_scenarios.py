@@ -3,7 +3,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from scenarios import bar_returns, block_index, close_path, follow_blocks, remove_drift
+from path import close_path
+from scenarios import bar_returns, block_index, follow_blocks, remove_drift
 
 
 def make_gap_prices():
@@ -23,11 +24,6 @@ def test_real_bars_in_their_real_order_give_the_real_prices():
     prices = make_gap_prices()
     gap, bar = bar_returns(prices, prices.index[1], prices.index[3])
     assert close_path(gap, bar, first=100).tolist() == pytest.approx([110, 99, 108.9])
-
-
-def test_close_path_matches_hand_example():
-    path = close_path(np.ones(3), np.array([1.10, 0.90, 1.05]))
-    assert path.tolist() == pytest.approx([110, 99, 103.95])
 
 
 def test_remove_drift_makes_the_average_log_return_zero():

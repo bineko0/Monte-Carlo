@@ -2,98 +2,14 @@
 import numpy as np
 from numba import njit, prange
 
+from path import model_signal, path_drawdown
+from rolling import make_rounds
 from scenarios import bar_returns, block_index, remove_drift
-
-
-@njit(cache=True)
-def path_drawdown(signal, gap, bar, cost_rate):
-    """Phase 1 engine on path: max dd of net equity, exit cost incl."""
-    equity, peak, worst = 1.0, 1.0, 0.0
-    prev = 0
-    last = len(signal) - 1
-
-    for t in range(len(signal)):
-        position = signal[t-1] if t>0 else 0
-
-        growth = 1.0
-        if prev == 1:
-            growth *= gap[t]            # receive gap return
-        if position == 1:
-            growth *= bar[t]            # receive bar return
-        if position != prev:
-            growth -= cost_rate         # make buy/sell => cost
-        if t == last and position == 1:
-            growth -= cost_rate         # auto close at end
-
-        equity *= growth
-        peak = max(peak, equity)
-        worst = min(worst, equity /peak - 1)
-        prev = position
-
-    return worst
-
-
-@njit(cache=True)
-def sma_signal(close, first, fast, slow):
-    signal = np.zeros(len(close) - first, dtype=np.int8)
-    sum_fast, sum_slow = 0.0, 0.0
-
-    for t in range(len(close)):
-        sum_fast += close[t]
-        sum_slow += close[t]
-        if t >= fast:
-            sum_fast -= close[t-fast]
-        if t >= slow:
-            sum_slow -= close[t-slow]
-
-        ready = (t >= slow - 1)
-        if t >= first and ready and sum_fast / fast > sum_slow / slow:
-            signal[t - first] = 1                       # t = 2: 11.5 > 11 -> 1
-
-    return signal
-
-
-
-@njit(cache=True)
-def rsi_signal(close, first, period, buy_below, sell_above, start):     
-    signal = np.zeros(len(close) - first, dtype=np.int8)
-    alpha = 1/period
-    avg_gain, avg_loss = 0.0, 0.0
-    state = start                                       # start = 0/1
-
-    for t in range(1, len(close)):
-        change = close[t] - close[t-1]
-        gain, loss = max(change, 0.0), max(-change, 0.0)
-        if t == 1:
-            avg_gain, avg_loss = gain, loss 
-        else:
-            avg_gain = (1 - alpha) * avg_gain + alpha * gain
-            avg_loss = (1 - alpha) * avg_loss + alpha * loss
-
-        if t < first:
-            continue
-        if t >= period and avg_gain + avg_loss > 0:
-            rsi = 100 * avg_gain / (avg_gain + avg_loss)
-            if rsi < buy_below:
-                state = 1
-            elif rsi > sell_above:
-                state = 0
-        signal[t - first] = state                       # in between: keep the last decision
-
-    return signal
-
-
-@njit(cache=True)
-def model_signal(model, close, first, start):
-    """Signals of one model"""
-    if len(model) == 2:
-        return sma_signal(close, first, model[0], model[1])
-    return rsi_signal(close, first, model[0], model[1], model[2], start)
 
 
 @njit(parallel=True, cache=True)
 def last_signals(models, close):
-    """Last signal for each model in OOS"""
+    """Last signal for each model in real OOS"""
     signals = np.zeros(len(models), dtype=np.int8)
     for m in prange(len(models)):
         signals[m] = model_signal(models[m], close, 0, 0)[-1]                   # last signal for model n-th
@@ -108,6 +24,14 @@ def prepare_round(models, prices, start, end, n_warm_up):
             close[-n_warm_up:],                                                 # last 500 bar OOS = 500 bar just before Live
             gap, 
             remove_drift(gap, bar))                                             # bar without drift
+
+
+def split_batches(montecarlo):
+    """Batch numbers of pass 1 and pass 2, never overlap"""
+    size = montecarlo["batch_size"]                                             # size = 500
+    n_first = montecarlo["n_first"] // size                                     # 2,000 / 500 = 4 batch
+    n_final = montecarlo["n_final"] // size                                     # 100,000 / 500 = 200 batch
+    return range(n_first), range(n_first, n_first + n_final)                    # range(0,4)    range(4, 204)
 
 
 @njit(parallel=True, cache=True)
@@ -164,6 +88,17 @@ def tail(drawdowns, level = 0.95):
     n_worst = max(1, round(len(drawdowns) * (1 - level)))                       # 2000 scenarios => return 100 scenarios as 5% worst
     worst = np.sort(drawdowns, axis = 0)[-n_worst:]                             # sort ascending => take last = largest
     return np.quantile(drawdowns, level, axis=0), worst.mean(axis=0)            # boundary for 5% worsts, avg of 5% worsts
+
+
+def measure_round(table, number, prices, chunks, ranges, batches, montecarlo, cost_rate):
+    """Add median_dd, mdd95, worst5 to the models of one round"""
+    round_ = make_rounds(len(chunks))[number - 1]                               # {"round": 4, "is": 4, "oos": 5, "live": 6}
+    start, end = chunks[round_["oos"] - 1]
+    models = table[ranges].to_numpy()                                           # [[13, 157], [21, 163], ...]
+    inputs = prepare_round(models, prices, start, end, montecarlo["warm_up"])
+    drawdowns = simulate_batches(models, inputs, batches, number, len(inputs[2]), montecarlo, cost_rate)
+    mdd95, worst5 = tail(drawdowns)
+    return table.assign(median_dd=np.median(drawdowns, axis=0), mdd95=mdd95, worst5=worst5)
 
 
 def best_per_sub(table, n_best):

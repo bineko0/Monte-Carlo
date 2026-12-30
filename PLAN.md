@@ -171,7 +171,7 @@ One scenario = 10,000 bars glued together from random blocks of the round's OOS 
 - [x] **Known answer:** simulate normal returns with no drift, std σ = 0.5% per bar, T = 10,000 bars. The average drawdown of the log price must be about 1.24 × σ√T. Theory gives √(π/2) = 1.2533 for a price that moves continuously; bars miss the exact top and bottom
 - [x] Chart: 20 scenarios next to the real path of the same OOS chunk
 
-### Step 4: Worst-case drawdown of every winner (`montecarlo.py`)
+### Step 4: Worst-case drawdown of every winner (`path.py`, `montecarlo.py`)
 
 A normal Python loop is far too slow here, so these functions are compiled with `numba`.
 
@@ -257,7 +257,7 @@ main.py, setting.yaml     run the rolling stages (Phase 1, Step 0)
 src/          data_loader, costs, engine, metrics (Phase 1, already here)
               config, strategies, sweep, rolling, clustering, in_sample, out_of_sample,
               portfolio, live, compare, save, plotting/, stages/ (Phase 1, Step 0)
-              trade_stats, scenarios, montecarlo, final_models, trials (new, Steps 2-6)
+              trade_stats, scenarios, path, montecarlo, final_models, trials (new, Steps 2-6)
               features, validation, models, overfitting (new, Steps 7-10)
 tests/        one file per module
 notebooks/    00_statistics, 01_regression_alpha, 02_random_forest, 03_monte_carlo

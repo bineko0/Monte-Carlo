@@ -15,11 +15,6 @@ def remove_drift(gap, bar):
     return bar * np.exp(-drift)
 
 
-def close_path(gap, bar, first = 100):
-    """Close prices of one path that start at first"""
-    return first * np.cumprod(gap * bar, axis=-1)                           # axis=-1: along the bars, each scenario on its own
-
-
 def follow_blocks(jump, target, n_history):
     """Which real bar stands at each place"""
     place = np.arange(jump.shape[1])                                        # place = [0, 1, 2, 3, 4]
