@@ -2,10 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from engine import run_backtest
-from metrics import summarize
-from rolling import make_chunks, make_rounds, run_model_chunks
-from strategies import SMACrossover
+from rolling import make_chunks, make_rounds
 
 
 def hourly_index(n):
@@ -56,31 +53,3 @@ def make_prices(closes):
 def make_random_prices(n=500):
     rng = np.random.default_rng(0)                                          # seed 0: same prices every run
     return make_prices(100 * (1 + rng.normal(0, 0.02, size=n)).cumprod())   # create random price
-
-
-def test_chunk_row_equals_run_backtest_on_that_chunk_alone():
-    prices = make_random_prices()                                       # 500 daily bars
-    chunks = make_chunks(prices.index, 150)                             # bars 50-199, 200-349, 350-499
-    rows = run_model_chunks(SMACrossover(20, 50), prices, chunks, 0.0015)
-    assert [row["chunk"] for row in rows] == [1, 2, 3]
-
-    start, end = chunks[1]                                              # chunk 2
-    signal = SMACrossover(20, 50).generate_signals(prices)              # full history, like the sweep
-    expected = summarize(run_backtest(prices.loc[start:end], signal.loc[start:end], 0.0015))
-    assert expected["round_trips"] > 0                                  # it trades, so the test is not empty
-    assert (rows[1]["fast"], rows[1]["slow"]) == (20, 50)
-    assert {key: rows[1][key] for key in expected} == pytest.approx(expected)
-
-
-def test_changing_the_last_chunk_does_not_change_earlier_rows():
-    prices = make_random_prices()
-    chunks = make_chunks(prices.index, 150)                             # 3 chunks: 50-199, 200-349, 350-499
-    
-    changed = prices.copy()
-    changed.iloc[400:] *= 2                                             # bars 400-499: inside chunk 3 only
-    
-    before = run_model_chunks(SMACrossover(20, 50), prices, chunks, 0.0015)
-    after = run_model_chunks(SMACrossover(20, 50), changed, chunks, 0.0015)
-    
-    pd.testing.assert_frame_equal(pd.DataFrame(after[:2]), pd.DataFrame(before[:2]))   # chunks 1-2: same
-    assert after[2]["cum_net"] != before[2]["cum_net"]                  # chunk 3 did change

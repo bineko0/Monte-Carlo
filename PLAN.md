@@ -79,16 +79,19 @@ IS and OOS choose the winners. Only OOS is the source of the scenarios. The live
 ### Step 0: Reuse Phase 1
 
 **Code**, from `../Backtest`, branch `Finish-Rolling-Update`:
-- [x] Copy with their tests: `config`, `strategies`, `sweep`, `rolling`, `clustering`, `in_sample`, `out_of_sample`, `portfolio`, `live`, `compare`, `save`, `plotting/` (`style`, `equity`, `live`), `stages/` (`rolling_sweep`, `rolling_is`, `rolling_oos`, `rolling_live`, `rolling_live_plot`), `main.py`. Not `pairs.py` and `rolling_pairs.py`: Steps 3-5 replace them. Remove the stages that aren't copied from `main.py`
+- [x] Copy with their tests: `config`, `strategies`, `rolling`, `out_of_sample`, `portfolio`, `live`, `compare`, `save`, `plotting/` (`style`, `equity`, `live`), `stages/` (`rolling_live`, `rolling_live_plot`), `main.py`. Not `pairs.py` and `rolling_pairs.py`: Steps 3-5 replace them. Remove the stages that aren't copied from `main.py`
 - [x] Take `setting.yaml` from `../Backtest` (`chunk_size` 10000, `min_round_trips` 4 on `1h`). The saved tables were made with these values
 
 **Data**
 - [x] Copy the `30m` and `1h` price files into `data/`
-- [x] From `../Backtest/reports/rolling/`, copy `is_clusters_*`, `oos_clusters_*` and `members/` into `reports/rolling/`. Add `reports/rolling/members/` to `.gitignore`. The sweep tables (307 MB) stay in Backtest: only a rerun of IS or OOS needs them
+- [x] From `../Backtest/reports/rolling/`, copy `oos_clusters_*` and `members/oos_*` into `reports/rolling/`. Add `reports/rolling/members/` to `.gitignore`. The sweep tables (307 MB) and the IS tables stay in Backtest: only a rerun of IS or OOS needs them
 
 **Only the rolling update**
 - [x] `setting.yaml` keeps only what the rolling stages read: `data`, `plot`, `costs`, `sweep`, `rolling`. The train/test split and the fixed SMA and RSI of Phase 1's single backtest are gone
-- [x] `shap` and `ta` removed from `requirements.txt`, because only the ML exercises need them. `scikit-learn` stays for k-means
+- [x] `shap` and `ta` removed from `requirements.txt`, because only the ML exercises need them. `scikit-learn` stays: the ML exercises need it
+
+**Cleanup**
+- [x] The sweep, IS and OOS stages are not rerun here, so they are removed with their code: `sweep`, `clustering`, `in_sample`, `rolling_sweep`, `rolling_is`, `rolling_oos`. They stay in `../Backtest`. `run_parallel` is now in `trade_stats.py`
 
 **Finish**
 - [x] `numba` in `requirements.txt` (it compiles the scenario loop), and installed
@@ -255,7 +258,7 @@ All live results end on 2024-12-31.
 ```
 main.py, setting.yaml     run the rolling stages (Phase 1, Step 0)
 src/          data_loader, costs, engine, metrics (Phase 1, already here)
-              config, strategies, sweep, rolling, clustering, in_sample, out_of_sample,
+              config, strategies, rolling, out_of_sample,
               portfolio, live, compare, save, plotting/, stages/ (Phase 1, Step 0)
               trade_stats, scenarios, path, montecarlo, final_models, trials (new, Steps 2-6)
               features, validation, models, overfitting (new, Steps 7-10)

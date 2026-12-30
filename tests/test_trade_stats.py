@@ -1,4 +1,6 @@
 """Check the trade list and its description against numbers worked out by hand"""
+from functools import partial
+
 import pandas as pd
 import pytest
 
@@ -7,7 +9,7 @@ from rolling import make_chunks
 from strategies import BuyAndHold, SMACrossover
 from test_rolling import make_prices, make_random_prices        # same made-up prices as the chunk tests
 from out_of_sample import keep_winners
-from trade_stats import describe, oos_items, summarize_trades, trade_returns
+from trade_stats import describe, describe_model, oos_items, run_parallel, summarize_trades, trade_returns
 
 
 def test_describe_matches_hand_example():
@@ -51,6 +53,16 @@ def test_oos_items_gives_every_winner_the_oos_chunk_of_its_round():
     assert [(vars(model), start, end) for model, start, end in items] == [
         ({"fast": 5, "slow": 20}, "e", "f"),                            # round 2: OOS is chunk 3
         ({"fast": 6, "slow": 30}, "c", "d")]                            # round 1: OOS is chunk 2
+
+
+def test_two_processes_give_the_same_rows_as_one():
+    prices = make_random_prices()
+    start, end = make_chunks(prices.index, 150)[1]
+    items = [(SMACrossover(fast, slow), start, end) for fast in [4, 5, 6] for slow in [19, 20, 21]]
+    job = partial(describe_model, prices=prices, cost_rate=0.0015)
+    one, two = run_parallel(job, items, 1), run_parallel(job, items, 2)
+    assert len(one) == 9
+    pd.testing.assert_frame_equal(pd.DataFrame(one), pd.DataFrame(two))     # same numbers, same row order
 
 
 def test_summarize_trades_ignores_the_shape_of_models_with_few_trades():

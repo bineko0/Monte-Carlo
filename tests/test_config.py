@@ -33,13 +33,5 @@ OLD_KEYS = {"top_share", "n_blocks", "n_models", "min_avg_corr", "oos_min_sharpe
 
 def test_rolling_block_is_valid():
     r = load_config()["rolling"]                                  # KeyError here = block missing
-    for tf in r["data_frequency"]:
-        assert tf in r["min_round_trips"]                         # every timeframe has its own minimum
-    low, high = r["sharpe_scale"]
-    assert 0 <= low < high <= 1                                   # two quantiles, in order
-    assert r["k_range"][0] >= 2                                   # k = 1 always "agrees", so it is not tried
-    assert 0 < r["ps_threshold"] <= 1                             # prediction strength is a share
-    assert r["min_cluster_size"] >= 2                             # a leader and a partner need 2 models
-    assert r["max_chosen"] >= 1
     assert 0 < r["max_drop"] < 1                                  # a share of median IS, not a Sharpe
     assert not OLD_KEYS & set(r)                                  # no key is in both: the old rules are gone
