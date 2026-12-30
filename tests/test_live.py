@@ -4,7 +4,7 @@ import pytest
 
 from portfolio import combine, trade_portfolio
 from engine import run_backtest
-from live import LIVE_COLUMNS, cash, join_live, live_round, restart_equity
+from live import LIVE_COLUMNS, cash, join_live, live_round, restart_equity, live_walk
 from metrics import daily_returns, sharpe
 from rolling import make_chunks, make_rounds
 from strategies import BuyAndHold, SMACrossover
@@ -67,3 +67,19 @@ def test_live_round_without_a_portfolio_is_cash():
     assert part["equity_net"].iloc[-1] == 1
     assert np.isnan(row["oos_sharpe"]) and np.isnan(row["live_sharpe"])
     assert (row["n_models"], row["round_trips"]) == (0, 0)
+
+
+def test_live_walk_trades_each_rounds_own_models_and_joins_them():
+    chunks = make_chunks(PRICES.index, 100)                          # 5 chunks = 3 rounds, live chunks 3, 4, 5
+    params = ["fast", "slow"]
+    final = pd.DataFrame({"round": [1, 1, 3], "fast": [5, 10, 3], "slow": [20, 50, 15], "weight": [0.5, 0.5, 1.0]})
+    live, rows = live_walk(final, make_rounds(5), chunks, PRICES, SMACrossover, params, 0.0015)
+
+    assert [row["n_models"] for row in rows] == [2, 0, 1]            # round 2 has no final model: cash
+    assert live.index.equals(PRICES.loc[chunks[2][0]:].index)        # every live bar, once
+    assert (live.loc[chunks[3][0]:chunks[3][1], "net"] == 0).all()
+
+    first = trade_portfolio(final[final["round"] == 1], SMACrossover, params, PRICES, *chunks[2], 0.0015)
+    third = trade_portfolio(final[final["round"] == 3], SMACrossover, params, PRICES, *chunks[4], 0.0015)
+    by_hand = first["equity_net"].iloc[-1] * 1 * third["equity_net"].iloc[-1]
+    assert live["equity_net"].iloc[-1] == pytest.approx(by_hand)     # +10%, cash, -5% -> 1.10 * 1 * 0.95

@@ -28,7 +28,7 @@ def run(cfg):
             for ax in (ax_eq, ax_dd):
                 mark_rounds(ax, rounds)
             ax_eq.set_title(f"{walk}: live equity (dashed = new round, grey = cash)")
-            fig.supxlabel("Time (UTC)")
+            ax_dd.set_xlabel("Time (UTC)")
             finish_figure(fig, cfg, f"live_{walk}", folder)
 
             #4: Sharpe of each round's portfolio, OOS against live

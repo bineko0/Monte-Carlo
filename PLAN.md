@@ -218,8 +218,8 @@ Read it like this: in 95 of 100 scenarios, SMA 13/157 falls less than 47.1% from
 
 ### Step 6: Live run
 
-- [ ] `trials.py`: `log_trial` adds one row to `reports/trials.csv` (id, time, model, settings, window, position rule, net Sharpe, note) and saves the daily net returns to `reports/trial_returns.csv`. Step 10 needs those returns
-- [ ] Stage `rolling_live` reads `final_` instead of `portfolio_`. The rest of Phase 1's code stays: `live_round`, `join_live`, `compare_rows`
+- [x] `trials.py`: `log_trial` adds one row to `reports/trials.csv` (id, time, model, settings, window, position rule, net Sharpe, note) and saves the daily net returns to `reports/trial_returns.csv`. Step 10 needs those returns
+- [x] Stage `rolling_live` reads `final_` instead of `portfolio_`. The rest of Phase 1's code stays: `live_round`, `join_live`, `compare_rows`
 - [ ] **Run once.** Log 6 trials
 - [ ] Charts: live equity and drawdown of each walk-forward against Buy & Hold
 - [ ] Fill in the table (net of costs, daily drawdown, same dates for all three):
@@ -235,8 +235,8 @@ Read it like this: in 95 of 100 scenarios, SMA 13/157 falls less than 47.1% from
 
 All live results end on 2024-12-31.
 
-- [ ] **Were the scenarios realistic?** Count how often a final model's live drawdown (on every bar) is worse than its MDD95. About 5% is right; much more means the scenarios are too mild. Models of one round share one market, so this is at most 29 independent cases
-- [ ] **Does the ranking work?** Rank correlation between MDD95 and the real live drawdown, over all winners of a round. The live `max_dd_net` of every model is in the sweep tables of `../Backtest`. Only look at it after the live run
+- [ ] **Were the scenarios realistic?** After the live run: count how often a final model's live drawdown (on every bar) is worse than its MDD95. About 5% is right. Models of one round share one market, so only the best model of each round counts: at most 29 independent cases. **Limit, fixed before the live run: 5 or more failing rounds of 29 means the scenarios are too mild** (1.4% chance if 5% is true)
+- **Skipped: does the ranking work?** The rank correlation between MDD95 and the real live drawdown, over all winners of a round, is not computed. Name it as a limitation in the notebook and the report
 - [ ] `03_monte_carlo.ipynb`: idea, method, trade distributions, scenarios, ranking, live result, what failed
 
 ---
